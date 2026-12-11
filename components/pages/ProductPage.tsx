@@ -119,16 +119,16 @@ const normalizeProductForSlug = (product: Product, productSlug: string): Product
 
 export default function ProductPage(props: ProductPageProps) {
   const pathname = usePathname()
-  const isolated =
-    props.isIsolatedPurchasePage || isLinkDiscountProduct(props.slug)
-  if (
-    isThemedPackSlug(props.slug) &&
-    !props.isJuneTransformPage &&
-    !isolated &&
-    pathname !== '/products/special-offer'
-  ) {
+  if (isThemedPackSlug(props.slug) && pathname !== '/products/special-offer') {
     return (
-      <TransformationProductPage slug={props.slug} initialProduct={props.initialProduct} />
+      <TransformationProductPage
+        slug={props.slug}
+        initialProduct={props.initialProduct}
+        isJuneTransformPage={props.isJuneTransformPage}
+        isIsolatedPurchasePage={
+          props.isIsolatedPurchasePage || isLinkDiscountProduct(props.slug)
+        }
+      />
     )
   }
   return <ProductPageLegacy {...props} />

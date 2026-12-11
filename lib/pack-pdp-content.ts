@@ -329,10 +329,23 @@ export const PACK_PDP: Record<string, PackPdpContent> = {
 
 export const THEMED_PACK_SLUGS = ['starter-pack', 'transformation-pack', 'ultimate-pack', 'elite-pack'] as const
 
+export function themedPackContentSlug(slug: string): string | null {
+  const normalized = (slug || '').toLowerCase()
+  if ((THEMED_PACK_SLUGS as readonly string[]).includes(normalized)) return normalized
+  if (normalized === 'transformation-pack-1' || normalized.startsWith('transformation-pack-')) {
+    return 'transformation-pack'
+  }
+  if (normalized.startsWith('starter-pack-')) return 'starter-pack'
+  if (normalized.startsWith('ultimate-pack-')) return 'ultimate-pack'
+  if (normalized.startsWith('elite-pack-')) return 'elite-pack'
+  return null
+}
+
 export function isThemedPackSlug(slug: string): boolean {
-  return (THEMED_PACK_SLUGS as readonly string[]).includes(slug)
+  return themedPackContentSlug(slug) !== null
 }
 
 export function getPackPdp(slug: string): PackPdpContent {
-  return PACK_PDP[slug] ?? PACK_PDP['transformation-pack']
+  const key = themedPackContentSlug(slug) ?? slug
+  return PACK_PDP[key] ?? PACK_PDP['transformation-pack']
 }

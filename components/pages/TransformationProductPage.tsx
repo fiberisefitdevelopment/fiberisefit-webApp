@@ -14,9 +14,13 @@ import EnergyResetSection from '@/components/sections/EnergyResetSection'
 import ProductReviewsSection from '@/components/sections/ProductReviewsSection'
 import ProductFaqSection from '@/components/sections/ProductFaqSection'
 import { formatInr } from '@/lib/utils'
-import { getProductPricingOverride } from '@/lib/hidden-products'
+import {
+  getPdProductConfig,
+  getProductPricingOverride,
+  isLinkDiscountProduct,
+} from '@/lib/hidden-products'
 import { getProductRatingBySlug } from '@/lib/product-ratings'
-import { getPackPdp } from '@/lib/pack-pdp-content'
+import { getPackPdp, themedPackContentSlug } from '@/lib/pack-pdp-content'
 import { STARTER_PACK_HERO_IMAGE, isStarterPackHandle, withStarterPackHero } from '@/lib/starter-pack-hero'
 import { STARTER_COMBO_MIN_QTY } from '@/lib/starter-combo'
 import { useCartStore } from '@/store/cartStore'
@@ -60,12 +64,20 @@ interface Product {
 interface Props {
   slug: string
   initialProduct?: Product | null
+  isJuneTransformPage?: boolean
+  isIsolatedPurchasePage?: boolean
 }
 
-export default function TransformationProductPage({ slug, initialProduct = null }: Props) {
-  const C = getPackPdp(slug)
+export default function TransformationProductPage({
+  slug,
+  initialProduct = null,
+  isJuneTransformPage = false,
+  isIsolatedPurchasePage = false,
+}: Props) {
+  const contentSlug = themedPackContentSlug(slug) ?? slug
+  const C = getPackPdp(contentSlug)
   const { addItem, paymentMethod } = useCartStore()
-  const { activeCampaign } = useCampaignStore()
+  const { activeCampaign, activateCampaign } = useCampaignStore()
   const [product, setProduct] = useState<Product | null>(() =>
     initialProduct ? withTransformationPackAssortedVariant(initialProduct, slug) : null
   )
@@ -131,11 +143,11 @@ export default function TransformationProductPage({ slug, initialProduct = null 
   }, [slug, initialProduct])
 
   useEffect(() => {
-    if (!slug) return
+    if (!contentSlug) return
     let cancelled = false
     async function fetchReviewSummary() {
       try {
-        const res = await fetch(`/api/products/${encodeURIComponent(slug)}/reviews`, { cache: 'no-store' })
+        const res = await fetch(`/api/products/${encodeURIComponent(contentSlug)}/reviews`, { cache: 'no-store' })
         const data = await res.json()
         if (cancelled) return
         if (typeof data.averageRating === 'number' && typeof data.totalCount === 'number') {
@@ -149,7 +161,7 @@ export default function TransformationProductPage({ slug, initialProduct = null 
     return () => {
       cancelled = true
     }
-  }, [slug])
+  }, [contentSlug])
 
   const displayImages = useMemo(() => {
     const fallback = C.fallbackImage
@@ -169,9 +181,12 @@ export default function TransformationProductPage({ slug, initialProduct = null 
   }, [displayImages.length])
 
   const pricingOverride = getProductPricingOverride(slug)
-  const currentPrice = pricingOverride?.salePrice ?? selectedVariant?.price ?? product?.price ?? 0
+  const isPdProductPage = getPdProductConfig(slug) !== null
+  const shopifyPrice = selectedVariant?.price ?? product?.price ?? 0
+  const currentPrice = pricingOverride?.salePrice
+    ?? (isJuneTransformPage ? Math.max(0, shopifyPrice - 250) : shopifyPrice)
   const originalPrice =
-    pricingOverride?.regularPrice ?? selectedVariant?.compareAtPrice ?? product?.comparePrice ?? currentPrice
+    pricingOverride?.regularPrice ?? selectedVariant?.compareAtPrice ?? product?.comparePrice ?? shopifyPrice
   const save = Math.max(0, originalPrice - currentPrice)
   const savePct = originalPrice > 0 ? Math.round((save / originalPrice) * 100) : 0
   const isAvailable = selectedVariant?.available ?? product?.available ?? false
@@ -188,6 +203,17 @@ export default function TransformationProductPage({ slug, initialProduct = null 
       quantity: 1,
     })
   }, [product?.id, product?.productId, product?.title, selectedVariant?.id, selectedVariant?.gid, currentPrice])
+
+  useEffect(() => {
+    if (!isJuneTransformPage) return
+    activateCampaign({
+      slug: 'june-transform',
+      discountType: 'fixed',
+      discountValue: 250,
+      expiresAt: '2026-12-31T23:59:59Z',
+      applicableProducts: ['transformation-pack'],
+    })
+  }, [isJuneTransformPage, activateCampaign])
 
   const handleAddToCart = () => {
     if (!product || !selectedVariant) return
@@ -304,7 +330,10 @@ export default function TransformationProductPage({ slug, initialProduct = null 
   }
 
   return (
-    <div className="min-h-screen pb-24 pt-[5.5rem] font-sans" style={{ background: CREAM, color: NAVY }}>
+    <div
+      className="min-h-screen pb-24 pt-[5.5rem] font-sans"
+      style={{ background: CREAM, color: NAVY }}
+    >
       <section className="mx-auto max-w-[1600px] px-4 pb-8 pt-3 lg:px-8 lg:pb-10 lg:pt-6">
         <div className="flex flex-col lg:flex-row lg:items-start">
         <div className="w-full pb-8 lg:sticky lg:top-[5.5rem] lg:w-1/2 lg:self-start lg:bg-[#F6F3EC] lg:pr-6 lg:pb-10">
@@ -383,6 +412,23 @@ export default function TransformationProductPage({ slug, initialProduct = null 
           <p className="mt-1 text-xs uppercase tracking-wider text-[#122232]/45">
             Inclusive of taxes · {C.servings}
           </p>
+          {isPdProductPage && pricingOverride?.discountCode ? (
+            <p className="mt-2 text-[11px] font-semibold" style={{ color: '#187254' }}>
+              Prepaid {pricingOverride.discountPercent}% discount applied — ₹{formatInr(pricingOverride.salePrice)}
+            </p>
+          ) : isLinkDiscountProduct(slug) && pricingOverride ? (
+            <p className="mt-2 text-[11px] font-semibold" style={{ color: '#187254' }}>
+              Exclusive offer price — ₹{formatInr(pricingOverride.salePrice)}
+            </p>
+          ) : isJuneTransformPage ? (
+            <p className="mt-2 text-[11px] font-semibold" style={{ color: '#187254' }}>
+              ₹250 offer discount applied
+            </p>
+          ) : isIsolatedPurchasePage ? (
+            <p className="mt-2 text-[11px] font-semibold uppercase tracking-wider" style={{ color: '#187254' }}>
+              Exclusive offer
+            </p>
+          ) : null}
 
           <div className="mt-4">
             <AssortedFlavourChips />
@@ -495,7 +541,7 @@ export default function TransformationProductPage({ slug, initialProduct = null 
 
       <OfferBenefitsSection />
 
-      <ProductReviewsSection productSlug={slug} productTitle={product.title} />
+      <ProductReviewsSection productSlug={contentSlug} productTitle={product.title} />
 
       <section className="mx-auto max-w-3xl px-4 py-10 md:py-12 lg:px-8">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: GOLD }}>

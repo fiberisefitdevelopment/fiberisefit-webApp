@@ -1,44 +1,50 @@
 'use client'
 
 import Image from 'next/image'
-import { ShoppingBag } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
+import { CartOutlineIcon } from '@/components/header/HeaderActionIcons'
 
 export default function IsolatedPurchaseHeader() {
   const { openCart, getItemCount } = useCartStore()
   const itemCount = getItemCount()
 
   return (
-    <>
-      <div className="fixed top-0 left-0 right-0 z-50 bg-[#187254] py-2.5 px-4 text-center text-xs sm:text-sm font-semibold tracking-wider uppercase text-white">
-        Exclusive offer — add to cart below to complete your purchase
+    <div className="fixed top-0 left-0 right-0 z-50">
+      <div className="flex h-7 items-center justify-center bg-[#122232] px-4">
+        <p className="truncate text-center text-[11px] font-semibold uppercase tracking-wider text-white sm:text-xs">
+          Exclusive offer — add to cart below to complete your purchase
+        </p>
       </div>
-      <header className="fixed left-0 right-0 z-40 top-10 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
-          <div className="relative h-7 w-28 opacity-90 pointer-events-none select-none" aria-hidden>
+      <header className="border-b border-[#122232]/10 bg-white/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-12 w-full max-w-7xl items-center justify-between px-4 sm:px-6 md:h-14 lg:px-8">
+          <div
+            className="relative h-6 w-[5.5rem] md:h-7 md:w-28"
+            aria-hidden
+          >
             <Image
-              src="/icons/I Mark - BC 01.png"
+              src="/fiberisefit dark logo.png"
               alt=""
               fill
-              className="object-contain object-left"
+              className="object-contain object-left select-none"
               sizes="112px"
+              loading="eager"
             />
           </div>
           <button
             type="button"
             onClick={openCart}
-            className="relative p-2 text-[#1a1a1a] hover:opacity-70 transition-opacity"
+            className="relative p-2 text-[#1a1a1a] transition-colors hover:opacity-70"
             aria-label="Open cart"
           >
-            <ShoppingBag className="w-5 h-5" />
-            {itemCount > 0 && (
-              <span className="absolute top-0 right-0 bg-[#1a1a1a] text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center">
+            <CartOutlineIcon className="h-5 w-5" />
+            {itemCount > 0 ? (
+              <span className="absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full bg-[#1a1a1a] text-[10px] text-white">
                 {itemCount}
               </span>
-            )}
+            ) : null}
           </button>
         </div>
       </header>
-    </>
+    </div>
   )
 }
