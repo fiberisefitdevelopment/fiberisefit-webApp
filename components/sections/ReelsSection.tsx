@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import ReelCard from './reels/ReelCard'
 import { buildHomepageReels } from '@/lib/reels-config'
+import { cn } from '@/lib/utils'
 
 const duplicatedReels = (() => {
   const reelsData = buildHomepageReels()
@@ -24,6 +25,7 @@ export default function ReelsSection({
   const userPlayingRef = useRef(false)
   const lastScrollLeftRef = useRef(0)
   const resumeTimerRef = useRef<number>(0)
+  const IDLE_RESUME_MS = 2500
 
   const clearResumeTimer = () => {
     if (resumeTimerRef.current) {
@@ -32,18 +34,22 @@ export default function ReelsSection({
     }
   }
 
+  const scheduleIdleResume = (delay = IDLE_RESUME_MS) => {
+    clearResumeTimer()
+    resumeTimerRef.current = window.setTimeout(() => {
+      userPlayingRef.current = false
+      pausedRef.current = false
+    }, delay)
+  }
+
   const pauseAutoScroll = () => {
     pausedRef.current = true
     clearResumeTimer()
   }
 
-  const resumeAutoScrollSoon = (delay = 1800) => {
-    if (userPlayingRef.current) return
-    clearResumeTimer()
-    resumeTimerRef.current = window.setTimeout(() => {
-      if (userPlayingRef.current) return
-      pausedRef.current = false
-    }, delay)
+  const pauseForUser = () => {
+    pausedRef.current = true
+    scheduleIdleResume()
   }
 
   useEffect(() => {
@@ -92,21 +98,20 @@ export default function ReelsSection({
     const el = scrollerRef.current
     if (!el) return
 
-    const stop = () => pauseAutoScroll()
-    const maybeResume = () => resumeAutoScrollSoon()
+    const onUserScrollIntent = () => pauseForUser()
 
-    el.addEventListener('pointerdown', stop)
-    el.addEventListener('wheel', stop, { passive: true })
-    el.addEventListener('touchstart', stop, { passive: true })
-    el.addEventListener('pointerup', maybeResume)
-    el.addEventListener('touchend', maybeResume, { passive: true })
+    el.addEventListener('pointerdown', onUserScrollIntent)
+    el.addEventListener('wheel', onUserScrollIntent, { passive: true })
+    el.addEventListener('touchstart', onUserScrollIntent, { passive: true })
+    el.addEventListener('pointerup', onUserScrollIntent)
+    el.addEventListener('touchend', onUserScrollIntent, { passive: true })
 
     return () => {
-      el.removeEventListener('pointerdown', stop)
-      el.removeEventListener('wheel', stop)
-      el.removeEventListener('touchstart', stop)
-      el.removeEventListener('pointerup', maybeResume)
-      el.removeEventListener('touchend', maybeResume)
+      el.removeEventListener('pointerdown', onUserScrollIntent)
+      el.removeEventListener('wheel', onUserScrollIntent)
+      el.removeEventListener('touchstart', onUserScrollIntent)
+      el.removeEventListener('pointerup', onUserScrollIntent)
+      el.removeEventListener('touchend', onUserScrollIntent)
       clearResumeTimer()
     }
   }, [])
@@ -126,9 +131,12 @@ export default function ReelsSection({
     const onScroll = () => {
       const delta = Math.abs(el.scrollLeft - lastScrollLeftRef.current)
       lastScrollLeftRef.current = el.scrollLeft
+      if (pausedRef.current && delta > 1) {
+        scheduleIdleResume()
+      }
       if (userPlayingRef.current && delta > 6) {
         stopUserPlayback()
-        resumeAutoScrollSoon(600)
+        scheduleIdleResume()
       }
     }
     el.addEventListener('scroll', onScroll, { passive: true })
@@ -136,15 +144,15 @@ export default function ReelsSection({
   }, [])
 
   const handleToggleMute = () => {
+    pauseForUser()
     setIsGlobalMuted((prev) => !prev)
   }
 
   const handleActivateReel = (uniqueKey: string) => {
-    pauseAutoScroll()
+    pauseForUser()
     if (activeVideoId === uniqueKey && userPlayingRef.current) {
       userPlayingRef.current = false
       setActiveVideoId(null)
-      resumeAutoScrollSoon(800)
       return
     }
     userPlayingRef.current = true
@@ -155,7 +163,10 @@ export default function ReelsSection({
   return (
     <section
       ref={sectionRef}
-      className={`relative bg-fyber-ivory-dream pb-12 pt-8 md:pb-16 md:pt-10 lg:pb-20 lg:pt-12 ${className}`}
+      className={cn(
+        'relative bg-fyber-ivory-dream pb-12 pt-8 md:pb-16 md:pt-10 lg:pb-20 lg:pt-12',
+        className
+      )}
     >
       <div className="relative mx-auto mb-8 max-w-7xl px-4 text-center sm:px-6 md:mb-10 lg:px-8">
         <h2 className="text-sm font-semibold uppercase tracking-[0.22em] text-[#8a7a62] md:text-base">
@@ -188,8 +199,8 @@ export default function ReelsSection({
                 isMuted={isGlobalMuted}
                 onActivate={() => handleActivateReel(uniqueKey)}
                 onToggleMute={handleToggleMute}
-                onHoverStart={() => pauseAutoScroll()}
-                onHoverEnd={() => resumeAutoScrollSoon(400)}
+                onHoverStart={() => pauseForUser()}
+                onHoverEnd={() => scheduleIdleResume()}
               />
             )
           })}

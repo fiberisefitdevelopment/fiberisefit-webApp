@@ -9,6 +9,7 @@ import AssortedFlavourChips from '@/components/AssortedFlavourChips'
 import PaymentIcons from '@/components/PaymentIcons'
 import WishlistButton from '@/components/wishlist/WishlistButton'
 import OfferBenefitsSection from '@/components/sections/OfferBenefitsSection'
+import ReelsSection from '@/components/sections/ReelsSection'
 import ResultsTimeline from '@/components/sections/ResultsTimeline'
 import EnergyResetSection from '@/components/sections/EnergyResetSection'
 import ProductReviewsSection from '@/components/sections/ProductReviewsSection'
@@ -539,6 +540,10 @@ export default function TransformationProductPage({
         </div>
       </section>
 
+      <ReelsSection
+        className="bg-[#F6EFE4] pb-4 pt-5 md:pb-5 md:pt-6 lg:pb-6 lg:pt-8"
+        edgeFromClassName="from-[#F6EFE4]"
+      />
       <OfferBenefitsSection />
 
       <ProductReviewsSection productSlug={contentSlug} productTitle={product.title} />

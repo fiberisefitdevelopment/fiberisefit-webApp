@@ -33,6 +33,7 @@ import SlidingImageGallery from '@/components/SlidingImageGallery'
 import MoneyBackGuarantee from '@/components/sections/MoneyBackGuarantee'
 import ResultsTimeline from '@/components/sections/ResultsTimeline'
 import OfferBenefitsSection from '@/components/sections/OfferBenefitsSection'
+import ReelsSection from '@/components/sections/ReelsSection'
 import AssortedFlavourChips from '@/components/AssortedFlavourChips'
 import { formatInr } from '@/lib/utils'
 import { useComboCelebrationTrigger } from '@/hooks/useComboCelebrationTrigger'
@@ -910,6 +911,10 @@ export default function SpecialOfferPage({
         </div>
       ) : null}
 
+      <ReelsSection
+        className="bg-[#F6EFE4] pb-4 pt-5 md:pb-5 md:pt-6 lg:pb-6 lg:pt-8"
+        edgeFromClassName="from-[#F6EFE4]"
+      />
       <OfferBenefitsSection />
       <ProductPageLowerSections
         productSlug={selectedPackage.handle}
