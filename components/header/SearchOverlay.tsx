@@ -24,12 +24,6 @@ const SEARCH_ITEMS = [
     image: '/catalog/elite-pack-mobile.webp',
     blurb: '120 sachets · long-term results',
   },
-  {
-    name: 'LYTE',
-    href: '/lyte',
-    image: '/icons/I Mark - BC 01.png',
-    blurb: 'Band · sleep, steps, recovery',
-  },
 ] as const
 
 type SearchOverlayProps = {
@@ -115,7 +109,7 @@ export default function SearchOverlay({
               type="search"
               value={query}
               onChange={(e) => onQueryChange(e.target.value)}
-              placeholder="Search packs, LYTE, ritual…"
+              placeholder="Search packs, ritual…"
               className="w-full rounded-full border border-[#1F4031]/12 bg-white py-3 pl-11 pr-4 text-sm text-[#122232] outline-none placeholder:text-[#122232]/35 focus:border-[#1F4031]/35"
             />
           </div>

@@ -1,3 +1,6 @@
+const DESKTOP_PACK_CTA =
+  'md:bottom-[20%] md:left-[32%] md:right-auto md:translate-x-0' as const
+
 export const HERO_SLIDES = [
   {
     key: 'lean-era',
@@ -9,8 +12,9 @@ export const HERO_SLIDES = [
       'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/iPhone_18_Pro_Max_-_3.png?v=1796995412',
     alt: 'Your lean era starts here. Get up to 30% off FYBER',
     btnClass: 'bg-[#2b5844] text-white hover:bg-[#1f4031] focus:ring-[#2b5844]',
-    btnText: 'Try FYBER now',
-    hideCta: true,
+    btnText: 'Order now',
+    hideCta: false,
+    hideCtaOnDesktop: true,
   },
   {
     key: 'cravings',
@@ -22,21 +26,40 @@ export const HERO_SLIDES = [
       'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/iPhone_18_Pro_Max_-_1.png?v=1796995412',
     alt: 'Your cravings, your control. Try FYBER now',
     btnClass: 'bg-[#2b5844] text-white hover:bg-[#1f4031] focus:ring-[#2b5844]',
-    btnText: 'Try FYBER now',
-    hideCta: true,
+    btnText: 'Order now',
+    hideCta: false,
+    hideCtaOnDesktop: true,
+  },
+  {
+    key: 'ultimate-frame-11',
+    productSearch: 'ultimate pack',
+    slug: 'ultimate-pack',
+    desktopImage:
+      'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Frame_11_1.png?v=1797020608',
+    mobileImage:
+      'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Ultimate_Fitness_Pack_with_Lyte_Band_1_1.png?v=1796997591',
+    alt: 'FYBER Ultimate Pack. 90 sachets plus LYTE Fit Band',
+    btnClass: 'bg-[#2b5844] text-white hover:bg-[#1f4031] focus:ring-[#2b5844]',
+    btnText: 'Order now',
+    hideCta: false,
+    hideOnMobile: true,
+    ctaHref: '/products/ultimate-pack',
+    desktopImageClass: 'md:object-top md:translate-y-10',
+    desktopCtaClass: DESKTOP_PACK_CTA,
   },
   {
     key: 'ultimate-offer',
-    productSearch: 'ultimate pack',
-    slug: 'ultimate-pack',
+    productSearch: 'elite pack',
+    slug: 'elite-pack',
     desktopImage:
       'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Frame_6.png?v=1796995411',
     mobileImage:
       'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/iPhone_18_Pro_Max_-_2.png?v=1796995412',
-    alt: 'Get 30% off Ultimate Pack. 90 sachets plus free Lyte Band',
+    alt: 'FYBER Elite Pack. 120 sachets for long-term results',
     btnClass: 'bg-[#2b5844] text-white hover:bg-[#1f4031] focus:ring-[#2b5844]',
-    btnText: 'Try FYBER now',
-    hideCta: true,
+    btnText: 'Order now',
+    hideCta: false,
+    desktopCtaClass: DESKTOP_PACK_CTA,
   },
   {
     key: 'lyte-band',
@@ -48,8 +71,8 @@ export const HERO_SLIDES = [
       'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Ultimate_Fitness_Pack_with_Lyte_Band_1_1.png?v=1796997591',
     alt: 'Free with Ultimate Pack. 90 sachets plus free Lyte Band',
     btnClass: 'bg-[#2b5844] text-white hover:bg-[#1f4031] focus:ring-[#2b5844]',
-    btnText: 'Try FYBER now',
-    hideCta: true,
+    btnText: 'Order now',
+    hideCta: false,
     hideOnDesktop: true,
   },
 ] as const

@@ -15,7 +15,9 @@ export default function HeroSlideImage({ slide, isPriority }: HeroSlideImageProp
         alt={slide.alt}
         width={1024}
         height={458}
-        className="h-full w-full object-contain object-top md:object-cover md:object-center"
+        className={`h-full w-full object-contain object-top md:object-cover md:object-center ${
+          'desktopImageClass' in slide ? slide.desktopImageClass : ''
+        }`}
         style={{ width: '100%', height: '100%' }}
         loading="eager"
         fetchPriority={isPriority ? 'high' : 'low'}

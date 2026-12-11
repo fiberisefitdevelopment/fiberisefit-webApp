@@ -3,6 +3,20 @@ import { adminDb, isAdminInitialized, getInitError, adminAuth } from '@/lib/fire
 import { normalizePhone } from '@/lib/user-identifier'
 import type { DocumentSnapshot } from 'firebase-admin/firestore'
 import globalReviews from '@/data/globalReviews.json'
+import packReviews from '@/data/packReviews.json'
+
+const THEMED_PACK_SLUGS = new Set([
+  'starter-pack',
+  'transformation-pack',
+  'ultimate-pack',
+  'elite-pack',
+])
+
+function curatedReviewsForSlug(slug: string): ProductReview[] {
+  const pack = (packReviews as ProductReview[]).filter((review) => review.productSlug === slug)
+  if (THEMED_PACK_SLUGS.has(slug)) return pack
+  return [...pack, ...(globalReviews as ProductReview[])]
+}
 
 export const dynamic = 'force-dynamic'
 
@@ -112,7 +126,7 @@ export async function GET(
     }
 
     if (!isAdminInitialized() || !adminDb) {
-      const reviews = (globalReviews as ProductReview[]).map((review) => ({
+      const reviews = curatedReviewsForSlug(slug).map((review) => ({
         ...review,
         createdAt: withYear2026(review.createdAt),
       }))
@@ -135,8 +149,9 @@ export async function GET(
     const firebaseReviews = snapshot.docs
       .map(serializeReview)
 
-    // Merge with global reviews
-    const allReviews = [...firebaseReviews, ...(globalReviews as ProductReview[])]
+    const seen = new Set(firebaseReviews.map((review) => review.id))
+    const curated = curatedReviewsForSlug(slug).filter((review) => !seen.has(review.id))
+    const allReviews = [...firebaseReviews, ...curated]
       .map((review) => ({ ...review, createdAt: withYear2026(review.createdAt) }))
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 

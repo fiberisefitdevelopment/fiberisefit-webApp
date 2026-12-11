@@ -53,13 +53,21 @@ function FooterAccordion({
   children: ReactNode
 }) {
   return (
-    <details className="group">
-      <summary className="flex cursor-pointer list-none items-center justify-between py-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8D5A8] marker:content-none [&::-webkit-details-marker]:hidden md:pointer-events-none md:mb-6 md:cursor-default md:py-0">
-        {title}
-        <AccordionChevron />
-      </summary>
-      {children}
-    </details>
+    <>
+      <details className="group md:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between py-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8D5A8] marker:content-none [&::-webkit-details-marker]:hidden">
+          {title}
+          <AccordionChevron />
+        </summary>
+        {children}
+      </details>
+      <div className="hidden md:block">
+        <h3 className="mb-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8D5A8]">
+          {title}
+        </h3>
+        {children}
+      </div>
+    </>
   )
 }
 
@@ -76,7 +84,7 @@ export default function Footer({
     >
       <div
         aria-hidden
-        className="pointer-events-none h-8 bg-gradient-to-b from-[#F6F3EC] to-[#122232] md:h-10"
+        className="pointer-events-none h-3 bg-gradient-to-b from-[#F6F3EC] to-[#122232] md:h-4"
       />
       <div className="mx-auto max-w-7xl px-4 pb-4 pt-2 sm:px-6 md:pb-4 md:pt-4 lg:px-8">
         <div className="grid grid-cols-1 gap-0 md:grid-cols-2 md:gap-8 lg:grid-cols-4 lg:gap-12">
@@ -135,7 +143,7 @@ export default function Footer({
           </div>
 
           <FooterAccordion title="Products">
-            <ul className="hidden space-y-3 pb-4 group-open:block md:!block md:pb-0">
+            <ul className="space-y-3 pb-4 md:pb-0">
               {FOOTER_LINKS.products.map((link) => (
                 <li key={link.name}>
                   <Link
@@ -150,7 +158,7 @@ export default function Footer({
           </FooterAccordion>
 
           <FooterAccordion title="Social">
-            <ul className="hidden space-y-3 pb-4 group-open:block md:!block md:pb-0">
+            <ul className="space-y-3 pb-4 md:pb-0">
               {FOOTER_LINKS.social.map((link) => (
                 <li key={link.name}>
                   <a
@@ -167,7 +175,7 @@ export default function Footer({
           </FooterAccordion>
 
           <FooterAccordion title="Legal">
-            <ul className="hidden space-y-3 pb-4 group-open:block md:!block md:pb-0">
+            <ul className="space-y-3 pb-4 md:pb-0">
               {FOOTER_LINKS.legal.map((link) => (
                 <li key={link.name}>
                   <Link

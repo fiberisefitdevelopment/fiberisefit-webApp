@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Check, Loader2, ShoppingCart, Star } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
+import { useHeroPackStore } from '@/store/heroPackStore'
 import WishlistButton from '@/components/wishlist/WishlistButton'
 import { useCampaignStore } from '@/store/campaignStore'
 import { trackInitiateCheckout } from '@/lib/meta-pixel'
@@ -219,6 +220,7 @@ type CardShellProps = {
   onAddToCart: (product: StorefrontProduct, comparePrice: number) => void
   onBuyNow: (product: StorefrontProduct) => void
   onOpenCart: () => void
+  highlighted?: boolean
 }
 
 function ProductCard({
@@ -232,6 +234,7 @@ function ProductCard({
   onAddToCart,
   onBuyNow,
   onOpenCart,
+  highlighted = false,
 }: CardShellProps) {
   const cfg = getCardConfig(product.title)
   const displayPrice = product.price
@@ -249,7 +252,9 @@ function ProductCard({
     <article
       aria-hidden={ariaHidden || undefined}
       {...(typeof copy === 'number' ? { 'data-copy': copy, 'data-index': index } : {})}
-      className={`relative flex flex-col rounded-[28px] overflow-visible transition-shadow duration-300 ease-out ${cfg.wrapperClass} ${className}`}
+      className={`relative flex flex-col rounded-[28px] overflow-visible transition-shadow duration-300 ease-out ${cfg.wrapperClass} ${
+        highlighted ? 'z-10 ring-2 ring-[#122232] shadow-[0_18px_40px_rgba(18,34,50,0.14)]' : ''
+      } ${className}`}
     >
       {isPopular ? (
         <span className="absolute -top-3 left-1/2 z-20 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-[#122232] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#f0cf82] shadow-md">
@@ -367,7 +372,7 @@ function ProductCard({
             {buyingId === product.id ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : isAvailable ? (
-              'Buy Now'
+              highlighted ? 'Order now' : 'Buy Now'
             ) : (
               'Out of stock'
             )}
@@ -385,6 +390,8 @@ function MobileLoopCarousel({
   onAddToCart,
   onBuyNow,
   onOpenCart,
+  highlightedSlug,
+  highlightNonce,
 }: {
   products: StorefrontProduct[]
   buyingId: string | null
@@ -392,6 +399,8 @@ function MobileLoopCarousel({
   onAddToCart: (product: StorefrontProduct, comparePrice: number) => void
   onBuyNow: (product: StorefrontProduct) => void
   onOpenCart: () => void
+  highlightedSlug: string | null
+  highlightNonce: number
 }) {
   const slides = useMemo(
     () => [...products].sort((a, b) => mobileCatalogRank(a.title) - mobileCatalogRank(b.title)),
@@ -497,6 +506,21 @@ function MobileLoopCarousel({
   }, [jumpToMiddle, slides.length, startIndex, syncActive])
 
   useEffect(() => {
+    if (!highlightedSlug || !readyRef.current) return
+    const el = scrollerRef.current
+    const index = slides.findIndex((product) => product.slug === highlightedSlug)
+    if (!el || index < 0) return
+    const card = cardAt(1, index)
+    if (!card) return
+    el.style.scrollSnapType = 'none'
+    scrollToCard(card, el)
+    setActiveIndex(index)
+    requestAnimationFrame(() => {
+      el.style.scrollSnapType = ''
+    })
+  }, [highlightedSlug, highlightNonce, cardAt, scrollToCard, slides])
+
+  useEffect(() => {
     const el = scrollerRef.current
     if (!el) return
     let timer = 0
@@ -537,6 +561,7 @@ function MobileLoopCarousel({
               onAddToCart={onAddToCart}
               onBuyNow={onBuyNow}
               onOpenCart={onOpenCart}
+              highlighted={product.slug === highlightedSlug}
               className="w-[82%] shrink-0 snap-center [scroll-snap-stop:always]"
               copy={copy}
               index={index}
@@ -567,6 +592,8 @@ export default function FeaturedProductsGrid({ products }: FeaturedProductsGridP
   const openCart = useCartStore((state) => state.openCart)
   const cartItems = useCartStore((state) => state.items)
   const activeCampaign = useCampaignStore((state) => state.activeCampaign)
+  const highlightedSlug = useHeroPackStore((state) => state.slug)
+  const highlightNonce = useHeroPackStore((state) => state.nonce)
   // const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
   const [buyingId, setBuyingId] = useState<string | null>(null)
 
@@ -650,6 +677,8 @@ export default function FeaturedProductsGrid({ products }: FeaturedProductsGridP
         onAddToCart={onAddToCart}
         onBuyNow={buyNow}
         onOpenCart={openCart}
+        highlightedSlug={highlightedSlug}
+        highlightNonce={highlightNonce}
       />
       <div className="hidden md:grid md:grid-cols-3 gap-4 lg:gap-5 max-w-6xl mx-auto items-stretch pt-2">
         {products.map((product) => (
@@ -661,6 +690,7 @@ export default function FeaturedProductsGrid({ products }: FeaturedProductsGridP
             onAddToCart={onAddToCart}
             onBuyNow={buyNow}
             onOpenCart={openCart}
+            highlighted={product.slug === highlightedSlug}
             className={cardOrderClass(product.title)}
           />
         ))}

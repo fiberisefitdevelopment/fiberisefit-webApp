@@ -884,7 +884,7 @@ export default function SpecialOfferPage({
                   <MoneyBackGuarantee variant="solid" />
                 </div>
                 <div className="relative z-10 order-3 -mx-3 sm:-mx-6 lg:mx-0">
-                  <ResultsTimeline variant="image" />
+                  <ResultsTimeline compact />
                 </div>
               </div>
             </div>

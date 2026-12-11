@@ -13,6 +13,7 @@ import ImageTextSection from '@/components/sections/ImageTextSection'
 import MetabolismSection from '@/components/sections/science/MetabolismSection'
 import BenefitsGrid from '@/components/sections/science/BenefitsGrid'
 import ProductReviewsSection from '@/components/sections/ProductReviewsSection'
+import ProductFaqSection from '@/components/sections/ProductFaqSection'
 import ReelsSection from '@/components/sections/ReelsSection'
 import EnergyResetSection from '@/components/sections/EnergyResetSection'
 import PaymentIcons from '@/components/PaymentIcons'
@@ -38,6 +39,8 @@ import { launchGokwikCheckout } from '@/lib/gokwik'
 import AssortedFlavourChips from '@/components/AssortedFlavourChips'
 import { STARTER_COMBO_MIN_QTY } from '@/lib/starter-combo'
 import { useComboCelebrationTrigger } from '@/hooks/useComboCelebrationTrigger'
+import TransformationProductPage from '@/components/pages/TransformationProductPage'
+import { isThemedPackSlug } from '@/lib/pack-pdp-content'
 
 interface ProductVariant {
   id: string
@@ -114,7 +117,24 @@ const normalizeProductForSlug = (product: Product, productSlug: string): Product
   return normalized
 }
 
-export default function ProductPage({
+export default function ProductPage(props: ProductPageProps) {
+  const pathname = usePathname()
+  const isolated =
+    props.isIsolatedPurchasePage || isLinkDiscountProduct(props.slug)
+  if (
+    isThemedPackSlug(props.slug) &&
+    !props.isJuneTransformPage &&
+    !isolated &&
+    pathname !== '/products/special-offer'
+  ) {
+    return (
+      <TransformationProductPage slug={props.slug} initialProduct={props.initialProduct} />
+    )
+  }
+  return <ProductPageLegacy {...props} />
+}
+
+function ProductPageLegacy({
   slug,
   initialProduct,
   isJuneTransformPage = false,
@@ -142,8 +162,6 @@ export default function ProductPage({
   const [quantity, setQuantity] = useState(1)
   const [isCheckingOut, setIsCheckingOut] = useState(false)
   const [expandedAccordion, setExpandedAccordion] = useState<string | null>(null)
-  const [expandedFaqId, setExpandedFaqId] = useState<string | null>(null)
-  const [faqsExpanded, setFaqsExpanded] = useState(false)
   const [reviewRating, setReviewRating] = useState<{ averageRating: number; totalCount: number } | null>(null)
   const [isLinkExpired, setIsLinkExpired] = useState(false)
   const [firstOpenedTime, setFirstOpenedTime] = useState<number | null>(null)
@@ -1174,7 +1192,6 @@ export default function ProductPage({
                 {/* Starter pack supporting images */}
                 {product.title.toLowerCase().includes('starter') && (
                   <div className="mt-4 -mx-4 sm:-mx-6 lg:mx-0 flex flex-col">
-                    <MoneyBackGuarantee />
                     <ResultsTimeline />
                     {/* Mobile Images (Zero padding container) */}
                     <div className="w-full flex flex-col md:hidden">
@@ -1406,111 +1423,7 @@ export default function ProductPage({
         </div>
       </div> */}
 
-      {/* FAQ Section */}
-      <section className="w-full bg-white py-12 md:py-16" style={{ fontFamily: 'Montserrat, sans-serif' }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12 md:mb-16">
-            <p className="text-base md:text-lg text-gray-500 font-medium mb-2">
-              Everything You Need to Know!
-            </p>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-black uppercase tracking-wide">
-              Frequently Asked Questions
-            </h2>
-          </div>
-          <div className="border-t border-gray-200">
-            {[
-              {
-                id: 'faq-1',
-                question: 'CAN I LOSE WEIGHT JUST BY TAKING FYBER?',
-                answer:
-                  'Yes. When taken 30–60 minutes before meals, FYBER helps calm hunger signals so you naturally eat less. Eating less creates a calorie deficit, which is the primary driver of weight loss. The fiber also slows gastric emptying, helping reduce sugar and insulin spikes. This keeps you fuller for longer and lowers cravings, so you snack less. Over time, these effects help you stay in a calorie deficit and support sustainable weight loss.',
-              },
-              {
-                id: 'faq-2',
-                question: 'IS FYBER LIKE OZEMPIC?',
-                answer:
-                  'No. Ozempic is a prescription medication, while FYBER is a natural weight-management supplement. FYBER works by using a specialized fiber blend that naturally increases satiety and fullness, helping you eat less and manage cravings. Unlike prescription drugs, it does not interfere with hormones pharmacologically and is designed to be safe for regular, long-term use.',
-              },
-              {
-                id: 'faq-3',
-                question: 'DOES FYBER HAVE ANY SIDE EFFECTS?',
-                answer:
-                  'As long as FYBER is used as recommended, it does not have any known short-term or long-term side effects. The ingredients used in FYBER are widely used in nutrition and dietary supplements and are recognized as safe by regulatory bodies such as the U.S. FDA (GRAS) and the European Food Safety Authority (EFSA). Like any fiber-based supplement, it should be taken with adequate water and according to the suggested usage for the best experience.',
-              },
-              {
-                id: 'faq-4',
-                question: 'WILL I GAIN WEIGHT AFTER I STOP TAKING FYBER?',
-                answer:
-                  'No, as long as you continue to eat mindfully. When used consistently for a period of time, FYBER helps improve gut health and support better appetite regulation, which can naturally reduce cravings even after you stop taking it. The satiety effect also helps your body adapt to smaller portion sizes, so you tend to eat less naturally. Maintaining balanced eating habits will help you sustain your results.',
-              },
-              {
-                id: 'faq-5',
-                question: 'IS FYBER SAFE FOR WOMEN AND THEIR HORMONES?',
-                answer:
-                  'Yes, FYBER is safe for women. Ingredients like dietary fiber have been shown to support overall metabolic and hormonal balance. By helping reduce sugar spikes and improving metabolic stability, FYBER can indirectly support better hormonal regulation and thyroid function, while also supporting appetite control, gut health, and overall nutritional balance.',
-              },
-              {
-                id: 'faq-6',
-                question:
-                  'CAN A PERSON SUFFERING FROM DIABETES, PCOS, PCOD, HYPERTENSION, HIGH CHOLESTEROL, OR FATTY LIVER CONSUME FYBER?',
-                answer:
-                  'Yes, FYBER is generally safe for individuals with conditions such as diabetes, PCOS/PCOD, hypertension, high cholesterol, or fatty liver. The ingredients used are widely consumed in nutritional supplements and are not known to interfere with medications commonly used to manage these conditions. However, if you are under medical treatment or on prescription medication, always consult your doctor before starting any new supplement.',
-              },
-              {
-                id: 'faq-7',
-                question: 'WILL I HAVE LOW ENERGY LEVELS WHILE CONSUMING FYBER?',
-                answer:
-                  'No, you will not experience low energy while consuming FYBER. It contains L-Carnitine L-Tartrate (LCLT) and L-Tyrosine, two non-stimulant amino acids that support energy metabolism, focus, and mental clarity, especially during a calorie deficit. Instead of causing fatigue, FYBER is designed to help you stay sharp, active, and productive, so you can comfortably maintain your daily routine and demanding lifestyle while managing your weight.',
-              },
-            ]
-              .map((faq, index) => (
-              <div
-                key={faq.id}
-                className={`border-b border-gray-200 py-6 md:py-8 first:pt-0 ${
-                  faqsExpanded
-                    ? ''
-                    : index < 4
-                      ? ''
-                      : index < 6
-                        ? 'hidden md:block'
-                        : 'hidden'
-                }`}
-              >
-                <button
-                  onClick={() => setExpandedFaqId(expandedFaqId === faq.id ? null : faq.id)}
-                  className="w-full flex items-center justify-between py-2 text-left"
-                >
-                  <span className="text-base md:text-lg font-semibold uppercase tracking-wider text-black pr-4">
-                    {faq.question}
-                  </span>
-                  <Plus
-                    className={`flex-shrink-0 w-6 h-6 text-black transition-transform ${expandedFaqId === faq.id ? 'rotate-45' : ''
-                      }`}
-                  />
-                </button>
-                {expandedFaqId === faq.id && (
-                  <div className="pt-2 pb-2 text-base md:text-lg text-gray-600 leading-relaxed">
-                    {faq.answer}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-          {!faqsExpanded ? (
-            <div className="mt-8 flex justify-center">
-              <button
-                type="button"
-                onClick={() => setFaqsExpanded(true)}
-                className="inline-flex items-center gap-2 border-b border-black pb-1 text-sm font-semibold uppercase tracking-wider text-black transition-opacity hover:opacity-70"
-              >
-                Load more
-                <span className="normal-case tracking-normal text-gray-500 md:hidden">(3)</span>
-                <span className="hidden normal-case tracking-normal text-gray-500 md:inline">(1)</span>
-              </button>
-            </div>
-          ) : null}
-        </div>
-      </section>
+      <ProductFaqSection />
 
       {/* 2. Four feature pillars */}
       <section className="w-full bg-white py-12 md:py-16">

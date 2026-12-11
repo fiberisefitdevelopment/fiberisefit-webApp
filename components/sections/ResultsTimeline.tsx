@@ -25,8 +25,6 @@ const STEPS = [
   },
 ] as const
 
-const RESULTS_MOBILE =
-  'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Frame_21.png?v=1796981319'
 const RESULTS_DESKTOP =
   'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Firefly_creative_upsampler_v1_1.jpg?v=1796981319'
 
@@ -41,11 +39,9 @@ export default function ResultsTimeline({
 }: ResultsTimelineProps) {
   if (variant === 'image') {
     return (
-      <section className="w-full bg-[#F6EFE4] py-0" aria-label="Measurable results from day 1">
-        <h2 className="sr-only">Measurable Results from Day 1</h2>
-        <picture>
-          <source media="(max-width: 767px)" srcSet={RESULTS_MOBILE} width={941} height={1672} />
-          <source media="(min-width: 768px)" srcSet={RESULTS_DESKTOP} width={3478} height={1531} />
+      <>
+        <section className="hidden w-full bg-[#F6EFE4] py-0 md:block" aria-label="Measurable results from day 1">
+          <h2 className="sr-only">Measurable Results from Day 1</h2>
           <img
             src={RESULTS_DESKTOP}
             alt="Measurable results from day 1: cravings ease in 60 minutes, lighter mornings in 24 hours, less bloating in 7 days, and weight drops in 30 days."
@@ -56,8 +52,11 @@ export default function ResultsTimeline({
             decoding="async"
             draggable={false}
           />
-        </picture>
-      </section>
+        </section>
+        <div className="md:hidden">
+          <ResultsTimeline compact />
+        </div>
+      </>
     )
   }
 

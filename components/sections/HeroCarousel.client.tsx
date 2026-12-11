@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useCartStore } from '@/store/cartStore'
+import { useHeroPackStore } from '@/store/heroPackStore'
 import { HERO_SLIDES } from '@/lib/homepage-hero'
 import { HERO_FALLBACK_PRODUCTS } from '@/lib/homepage-products'
 import type { StorefrontProduct } from '@/lib/shopify/fetch-products'
@@ -17,10 +18,11 @@ export default function HeroCarouselClient({ products }: HeroCarouselClientProps
   const [hasTransitioned, setHasTransitioned] = useState(false)
   const [isAdding, setIsAdding] = useState<string | null>(null)
   const [isDesktop, setIsDesktop] = useState(false)
+  const router = useRouter()
   const addItem = useCartStore((state) => state.addItem)
   const slides = isDesktop
     ? HERO_SLIDES.filter((item) => !('hideOnDesktop' in item && item.hideOnDesktop))
-    : HERO_SLIDES
+    : HERO_SLIDES.filter((item) => !('hideOnMobile' in item && item.hideOnMobile))
   const slide = slides[currentIndex] ?? slides[0]
   const touchStartX = useRef(0)
   const didSwipe = useRef(false)
@@ -74,11 +76,19 @@ export default function HeroCarouselClient({ products }: HeroCarouselClientProps
     }
   }
 
+  const highlightPack = (index: number) => {
+    const target = slides[index]
+    if (!target) return
+    useHeroPackStore.getState().select(target.slug)
+    document.getElementById('products')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   const handleSelectSlide = (index: number) => {
     if (index !== currentIndex) {
       setHasTransitioned(true)
       setCurrentIndex(index)
     }
+    highlightPack(index)
   }
 
   const goTo = (index: number) => {
@@ -133,25 +143,45 @@ export default function HeroCarouselClient({ products }: HeroCarouselClientProps
         </div>
 
         <div key={slide.key} className={`absolute inset-0 ${hasTransitioned ? 'hero-slide-in' : ''}`}>
-          <Link
-            href={`/products/${slide.slug}`}
+          <button
+            type="button"
             className="absolute inset-0 cursor-pointer"
-            title={`View ${slide.alt}`}
-            onClick={(e) => {
+            title={slide.alt}
+            onClick={() => {
               if (didSwipe.current) {
-                e.preventDefault()
                 didSwipe.current = false
+                return
               }
+              if ('ctaHref' in slide && slide.ctaHref) {
+                router.push(slide.ctaHref)
+                return
+              }
+              if (isDesktop && 'hideCtaOnDesktop' in slide && slide.hideCtaOnDesktop) {
+                void handleOrderNow(slide.productSearch)
+                return
+              }
+              highlightPack(currentIndex)
             }}
           >
             <HeroSlideImage slide={slide} isPriority={currentIndex === 0} />
-          </Link>
-          {slide.hideCta ? null : (
+          </button>
+          {slide.hideCta || (isDesktop && 'hideCtaOnDesktop' in slide && slide.hideCtaOnDesktop) ? null : (
             <button
               type="button"
-              onClick={() => handleOrderNow(slide.productSearch)}
+              onClick={(e) => {
+                e.stopPropagation()
+                if ('ctaHref' in slide && slide.ctaHref) {
+                  router.push(slide.ctaHref)
+                  return
+                }
+                void handleOrderNow(slide.productSearch)
+              }}
               disabled={isAdding !== null}
-              className={`absolute bottom-[10%] md:bottom-[15%] left-1/2 md:left-[16%] -translate-x-1/2 md:translate-x-0 z-20 px-8 py-3.5 md:px-12 md:py-4 rounded-full text-xs md:text-sm font-bold uppercase tracking-[0.2em] transition-all duration-300 shadow-[0_4px_25px_rgba(0,0,0,0.2)] active:scale-95 focus:outline-none focus:ring-2 focus:ring-offset-2 ${slide.btnClass}`}
+              className={`absolute bottom-[12%] left-1/2 z-20 -translate-x-1/2 rounded-full px-8 py-3.5 text-xs font-bold uppercase tracking-[0.2em] shadow-[0_4px_25px_rgba(0,0,0,0.2)] transition-all duration-300 active:scale-95 focus:outline-none focus:ring-2 focus:ring-offset-2 md:px-12 md:py-4 md:text-sm ${
+                'desktopCtaClass' in slide && slide.desktopCtaClass
+                  ? slide.desktopCtaClass
+                  : 'md:bottom-[18%] md:left-[8%] md:right-auto md:translate-x-0'
+              } ${slide.btnClass}`}
             >
               {isAdding === slide.productSearch ? 'Adding...' : slide.btnText}
             </button>

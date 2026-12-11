@@ -1,3 +1,8 @@
+const FYBER_BENEFITS_MOBILE =
+  'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Frame_21.png?v=1796981319'
+const FYBER_BENEFITS_DESKTOP =
+  'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Firefly_creative_upsampler_v1.jpg?v=1796976992'
+
 const HOW_TO_USE_MOBILE =
   'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Frame_16.png?v=1796980696'
 const HOW_TO_USE_DESKTOP =
@@ -11,10 +16,24 @@ const FYBER_VS_OTHERS_DESKTOP =
 export default function OfferBenefitsSection() {
   return (
     <div className="bg-[#E8E4DC]">
-      <section className="w-full bg-[#F6EFE4] py-0" aria-labelledby="offer-benefits-heading">
+      <section className="w-full bg-[#F6EFE4]" aria-labelledby="offer-benefits-heading">
         <h2 id="offer-benefits-heading" className="sr-only">
           Benefits
         </h2>
+        <picture>
+          <source media="(max-width: 767px)" srcSet={FYBER_BENEFITS_MOBILE} />
+          <source media="(min-width: 768px)" srcSet={FYBER_BENEFITS_DESKTOP} />
+          <img
+            src={FYBER_BENEFITS_DESKTOP}
+            alt="FYBER benefits: fat metabolism support, natural portion control, safe for daily use, and craving control."
+            width={3478}
+            height={1531}
+            sizes="100vw"
+            className="mx-auto block h-auto w-full object-contain object-center"
+            decoding="async"
+            draggable={false}
+          />
+        </picture>
         <picture>
           <source
             media="(max-width: 767px)"

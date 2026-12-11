@@ -47,19 +47,19 @@ export default function MoneyBackGuarantee({
   if (variant === 'solid') {
     return (
       <section
-        className="flex w-full items-center justify-center bg-[#187254] px-6 py-14 text-center sm:px-10 sm:py-16 lg:py-[4.5rem]"
+        className="flex w-full items-center justify-center bg-[#187254] px-5 py-8 text-center sm:px-8 sm:py-9 md:px-6 md:py-7 lg:py-8"
         aria-label="100% money-back guarantee"
       >
-        <div className="mx-auto max-w-3xl">
-          <h2 className="text-[1.85rem] font-bold leading-[1.15] tracking-tight text-white sm:text-4xl md:text-5xl lg:text-[3.35rem]">
+        <div className="mx-auto max-w-xl">
+          <h2 className="text-[1.55rem] font-bold leading-[1.15] tracking-tight text-white sm:text-[1.85rem] md:text-[1.7rem] lg:text-[1.85rem]">
             100% Money Back
             <br />
             Guaranteed
           </h2>
-          <p className="mt-6 text-sm font-normal text-white/90 sm:mt-8 sm:text-base md:text-lg">
+          <p className="mt-3 text-[13px] font-normal text-white/90 sm:mt-3.5 sm:text-sm">
             If you don&apos;t feel the difference
           </p>
-          <p className="mt-3 text-sm leading-relaxed text-white/90 sm:text-base md:text-lg">
+          <p className="mt-1.5 text-[13px] leading-relaxed text-white/90 sm:text-sm">
             Just mail us within 7 days of delivery on{' '}
             <a
               href="mailto:support@fiberisefit.com"

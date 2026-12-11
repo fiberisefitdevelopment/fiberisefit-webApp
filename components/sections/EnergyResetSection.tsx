@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const doctorReviews = [
   {
@@ -33,105 +33,132 @@ const doctorReviews = [
   },
 ]
 
-function cardOffset(index: number, current: number, total: number) {
-  let offset = index - current
-  if (offset > total / 2) offset -= total
-  if (offset < -total / 2) offset += total
-  return offset
+function QuoteMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 36" className={className} fill="currentColor" aria-hidden>
+      <path d="M0 36V16.2C0 7.2 5.4 1.2 14.4 0L16.8 6C11.4 7.5 8.4 11.1 8.4 16.8H16.8V36H0Zm28.8 0V16.2C28.8 7.2 34.2 1.2 43.2 0L45.6 6C40.2 7.5 37.2 11.1 37.2 16.8H45.6V36H28.8Z" />
+    </svg>
+  )
 }
 
+function DoctorCard({ review }: { review: (typeof doctorReviews)[number] }) {
+  return (
+    <article className="relative flex h-full flex-col rounded-2xl border border-[#122232]/[0.08] bg-white p-5 shadow-[0_12px_32px_rgba(18,34,50,0.05)] md:p-6">
+      <QuoteMark className="h-5 w-7 shrink-0 text-[#C4A574] md:h-6 md:w-8" />
+      <blockquote className="mt-3">
+        <p className="text-[13.5px] leading-[1.65] text-[#2a3140] md:text-[14.5px] md:leading-[1.7]">
+          {review.quote}
+        </p>
+      </blockquote>
+      <div className="mt-4 flex items-center gap-3 border-t border-[#122232]/[0.07] pt-4">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#122232] text-[11px] font-semibold tracking-[0.14em] text-[#E8D5A8]">
+          {review.initials}
+        </span>
+        <div>
+          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#122232]">{review.name}</p>
+          <p className="mt-0.5 text-[12px] text-[#6b7280]">{review.role}</p>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+const LOOP_CARDS = [...doctorReviews, ...doctorReviews]
+
 export default function EnergyResetSection() {
-  const [current, setCurrent] = useState(0)
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const indexRef = useRef(0)
+  const jumpingRef = useRef(false)
+  const [paused, setPaused] = useState(false)
   const total = doctorReviews.length
 
+  const settleLoop = () => {
+    const scroller = scrollerRef.current
+    if (!scroller || jumpingRef.current) return
+    if (indexRef.current < total) return
+    jumpingRef.current = true
+    const real = indexRef.current % total
+    const card = scroller.children[real] as HTMLElement | undefined
+    if (card) scroller.scrollTo({ left: card.offsetLeft, behavior: 'auto' })
+    indexRef.current = real
+    jumpingRef.current = false
+  }
+
   useEffect(() => {
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    const onScrollEnd = () => settleLoop()
+    scroller.addEventListener('scrollend', onScrollEnd)
+    return () => scroller.removeEventListener('scrollend', onScrollEnd)
+  }, [])
+
+  useEffect(() => {
+    if (paused) return
     const timer = window.setInterval(() => {
-      setCurrent((value) => (value + 1) % total)
-    }, 5500)
+      const scroller = scrollerRef.current
+      if (!scroller) return
+      const next = indexRef.current + 1
+      const card = scroller.children[next] as HTMLElement | undefined
+      if (!card) return
+      indexRef.current = next
+      scroller.scrollTo({ left: card.offsetLeft, behavior: 'smooth' })
+      window.setTimeout(settleLoop, 700)
+    }, 6500)
     return () => window.clearInterval(timer)
-  }, [total])
+  }, [paused])
 
   return (
-    <section className="relative w-full overflow-hidden bg-white py-12 md:py-16">
+    <section className="relative w-full overflow-hidden bg-[#F6F3EC] py-8 md:py-10 lg:py-12">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#F6F3EC] to-transparent md:h-32"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C4A574]/55 to-transparent"
       />
-      <header className="mx-auto mb-8 max-w-2xl px-4 text-center md:mb-10">
-        <h2 className="font-sans text-[1.65rem] font-bold tracking-tight text-[#111] md:text-3xl lg:text-[2.35rem]">
-          Trusted by Doctors
-        </h2>
-        <p className="mt-2 text-[14px] leading-relaxed text-[#5c5c5c] md:text-base">
-          Discover why so many doctors trust FYBER with daily wellbeing.
-        </p>
-      </header>
 
-      <div className="relative mx-auto h-[360px] max-w-5xl sm:h-[340px] md:h-[380px]">
-        {doctorReviews.map((review, index) => {
-          const offset = cardOffset(index, current, total)
-          const isCenter = offset === 0
-          const visible = Math.abs(offset) <= 1
+      <div className="mx-auto max-w-6xl px-4 md:px-8">
+        <header className="mb-5 text-center md:mb-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#C4A574]">
+            Clinical perspective
+          </p>
+          <h2 className="mt-2 font-sans text-[1.7rem] font-bold tracking-tight text-[#122232] md:text-4xl">
+            Trusted by Doctors
+          </h2>
+          <p className="mx-auto mt-2 max-w-xl text-[14px] leading-relaxed text-[#5c6570] md:text-base">
+            Discover why clinicians recommend FYBER as part of daily wellbeing.
+          </p>
+        </header>
 
-          return (
-            <article
-              key={review.name}
-              aria-hidden={!isCenter}
-              onClick={() => {
-                if (!isCenter) setCurrent(index)
-              }}
-              className={`absolute left-1/2 top-4 flex h-[calc(100%-1.5rem)] w-[min(82vw,300px)] -translate-x-1/2 cursor-pointer flex-col items-center rounded-[1.75rem] border bg-white px-5 py-6 text-center transition-[transform,filter,opacity,box-shadow] duration-500 ease-out md:top-5 md:w-[380px] md:px-8 md:py-8 ${
-                isCenter
-                  ? 'z-20 border-black/[0.06] shadow-[0_22px_50px_rgba(17,17,17,0.14)]'
-                  : 'z-10 border-transparent shadow-[0_8px_24px_rgba(17,17,17,0.06)] max-md:[filter:blur(6px)_saturate(0.75)]'
-              } ${visible ? '' : 'pointer-events-none'}`}
-              style={{
-                transform: `translateX(calc(-50% + ${offset * 62}%)) scale(${isCenter ? 1 : 0.86})`,
-                opacity: visible ? (isCenter ? 1 : 0.55) : 0,
-              }}
-            >
-              <svg
-                viewBox="0 0 48 36"
-                className="mb-3 h-6 w-8 text-[#111] md:h-7 md:w-9"
-                fill="currentColor"
-                aria-hidden
+        <div
+          className="relative"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+        >
+          <div
+            ref={scrollerRef}
+            className="flex items-stretch snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide md:gap-5 lg:gap-6"
+            onScroll={(event) => {
+              if (jumpingRef.current) return
+              const scroller = event.currentTarget
+              const cards = [...scroller.children] as HTMLElement[]
+              const index = cards.reduce((closest, card, i) => {
+                const prev = cards[closest]
+                return Math.abs(card.offsetLeft - scroller.scrollLeft) <
+                  Math.abs(prev.offsetLeft - scroller.scrollLeft)
+                  ? i
+                  : closest
+              }, 0)
+              indexRef.current = index
+            }}
+          >
+            {LOOP_CARDS.map((review, index) => (
+              <div
+                key={`${review.name}-${index}`}
+                className="w-[min(85vw,22.5rem)] shrink-0 snap-start md:w-[calc(50%-0.625rem)] lg:w-[calc(50%-0.75rem)]"
               >
-                <path d="M0 36V16.2C0 7.2 5.4 1.2 14.4 0L16.8 6C11.4 7.5 8.4 11.1 8.4 16.8H16.8V36H0Zm28.8 0V16.2C28.8 7.2 34.2 1.2 43.2 0L45.6 6C40.2 7.5 37.2 11.1 37.2 16.8H45.6V36H28.8Z" />
-              </svg>
-              <blockquote className="flex-1">
-                <p className="text-[12.5px] leading-[1.55] text-[#2a2a2a] md:text-[13.5px] md:leading-[1.6]">
-                  {review.quote}
-                </p>
-              </blockquote>
-              <div className="mt-4 flex flex-col items-center">
-                <span className="mb-2 flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[#E7EEE9] text-[11px] font-semibold tracking-wide text-[#366F55]">
-                  {review.initials}
-                </span>
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#111]">
-                  {review.name}
-                </p>
-                <p className="mt-0.5 text-[11px] text-[#7a7a7a]">{review.role}</p>
+                <DoctorCard review={review} />
               </div>
-            </article>
-          )
-        })}
-      </div>
-
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-16 bg-gradient-to-b from-transparent to-white md:block"
-      />
-      <div className="relative z-10 mt-5 flex items-center justify-center gap-2">
-        {doctorReviews.map((review, index) => (
-          <button
-            key={review.name}
-            type="button"
-            aria-label={`Show review from ${review.name}`}
-            onClick={() => setCurrent(index)}
-            className={`rounded-full transition-all ${
-              index === current ? 'h-2 w-2 bg-[#111]' : 'h-1.5 w-1.5 bg-[#cfcfcf] hover:bg-[#999]'
-            }`}
-          />
-        ))}
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   )

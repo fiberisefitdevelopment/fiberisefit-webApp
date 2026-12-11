@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react'
-import { Star, Loader2, Send, Plus, ChevronDown, ChevronRight } from 'lucide-react'
+import { Star, Loader2, Send, ChevronDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
+import packReviews from '@/data/packReviews.json'
 
 export interface ProductReview {
   id: string
@@ -220,8 +221,7 @@ export default function ProductReviewsSection({ productSlug, productTitle }: Pro
   const [authorName, setAuthorName] = useState('')
   const [translatedReviewIds, setTranslatedReviewIds] = useState<Set<string>>(new Set())
   const [expandedReviewIds, setExpandedReviewIds] = useState<Set<string>>(new Set())
-  const [writeFormOpen, setWriteFormOpen] = useState(false)
-  const [visibleCount, setVisibleCount] = useState(3)
+  const [visibleCount, setVisibleCount] = useState(8)
 
   const { isAuthenticated, user, getIdToken } = useAuth()
 
@@ -232,17 +232,50 @@ export default function ProductReviewsSection({ productSlug, productTitle }: Pro
       const res = await fetch(`/api/products/${encodeURIComponent(productSlug)}/reviews`, { cache: 'no-store' })
       const data = await res.json()
 
-      const realReviews: ProductReview[] =
+      const apiReviews: ProductReview[] =
         Array.isArray(data.reviews) && data.reviews.length > 0 ? data.reviews : []
+      const packFallback = (packReviews as ProductReview[]).filter(
+        (review) => review.productSlug === productSlug
+      )
+      const realReviews = apiReviews.length > 0 ? apiReviews : packFallback
 
-      setReviews(realReviews)
-
-      const sum = realReviews.reduce((acc, r) => acc + r.rating, 0)
-      const avg = realReviews.length > 0 ? Math.round((sum / realReviews.length) * 10) / 10 : 0
-      setAverageRating(avg)
-      setTotalCount(realReviews.length)
+      if (realReviews.length > 0) {
+        setReviews(realReviews)
+        const sum = realReviews.reduce((acc, r) => acc + r.rating, 0)
+        setAverageRating(
+          typeof data.averageRating === 'number' && data.averageRating > 0 && apiReviews.length > 0
+            ? data.averageRating
+            : Math.round((sum / realReviews.length) * 10) / 10
+        )
+        setTotalCount(
+          typeof data.totalCount === 'number' && data.totalCount > 0 && apiReviews.length > 0
+            ? data.totalCount
+            : realReviews.length
+        )
+      } else {
+        const seeded: ProductReview[] = SEEDED_TESTIMONIALS.map((item, index) => ({
+          id: `seeded-${index}`,
+          productSlug,
+          rating: item.rating,
+          comment: item.comment,
+          authorName: item.authorName,
+          createdAt: new Date().toISOString(),
+        }))
+        setReviews(seeded)
+        const sum = seeded.reduce((acc, r) => acc + r.rating, 0)
+        setAverageRating(Math.round((sum / seeded.length) * 10) / 10)
+        setTotalCount(seeded.length)
+      }
     } catch {
-      setReviews([])
+      const packFallback = (packReviews as ProductReview[]).filter(
+        (review) => review.productSlug === productSlug
+      )
+      setReviews(packFallback)
+      if (packFallback.length > 0) {
+        const sum = packFallback.reduce((acc, r) => acc + r.rating, 0)
+        setAverageRating(Math.round((sum / packFallback.length) * 10) / 10)
+        setTotalCount(packFallback.length)
+      }
     } finally {
       setLoading(false)
     }
@@ -253,7 +286,7 @@ export default function ProductReviewsSection({ productSlug, productTitle }: Pro
   }, [fetchReviews])
 
   useEffect(() => {
-    setVisibleCount(3)
+    setVisibleCount(8)
   }, [productSlug])
 
   useEffect(() => {
@@ -324,7 +357,6 @@ export default function ProductReviewsSection({ productSlug, productTitle }: Pro
       fetchReviews()
       setTimeout(() => {
         setSubmitSuccess(false)
-        setWriteFormOpen(false)
       }, 4000)
     } catch {
       setSubmitError('Something went wrong. Please try again.')
@@ -447,7 +479,7 @@ export default function ProductReviewsSection({ productSlug, productTitle }: Pro
   )
 
   return (
-    <section className="w-full bg-white py-12 md:py-16" id="reviews">
+    <section className="w-full scroll-mt-28 bg-white py-12 md:py-16" id="reviews">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-8 md:mb-10">
           <p className="text-sm md:text-base text-gray-500 font-medium mb-1">
@@ -570,25 +602,10 @@ export default function ProductReviewsSection({ productSlug, productTitle }: Pro
               </div>
             ) : null}
 
-            <button
-              type="button"
-              onClick={() => setWriteFormOpen((open) => !open)}
-              className="mt-4 w-full flex items-center justify-between py-3 px-4 border border-gray-200 rounded-xl text-left text-sm font-semibold uppercase tracking-wider text-gray-900 md:hidden"
-              aria-expanded={writeFormOpen}
-            >
-              <span>Write a review</span>
-              <Plus
-                className={`w-5 h-5 text-gray-700 transition-transform ${
-                  writeFormOpen ? 'rotate-45' : ''
-                }`}
-              />
-            </button>
-
-            <div
-              className={`mt-3 border border-gray-200 rounded-2xl p-5 md:hidden ${
-                writeFormOpen ? 'block' : 'hidden'
-              }`}
-            >
+            <div className="mt-6 border border-gray-200 rounded-2xl p-5 md:hidden">
+              <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-black">
+                Write a review
+              </h3>
               {writeForm('mobile')}
             </div>
           </div>

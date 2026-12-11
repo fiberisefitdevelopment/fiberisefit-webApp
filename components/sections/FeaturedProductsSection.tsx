@@ -24,7 +24,7 @@ export default async function FeaturedProductsSection(props: FeaturedProductsSec
             <span className="block">Control Appetite.</span>
             <span className="block font-serif italic font-medium text-[#b8860b]">Refine Weight</span>
           </h2>
-          <p className="text-sm md:text-base text-[#122232]/55 font-normal">
+          <p className="mx-auto max-w-[18.5rem] text-sm font-normal text-[#122232]/55 md:max-w-xl md:text-base">
             A science-driven approach to feeling full, lighter, and in control.
           </p>
         </div>

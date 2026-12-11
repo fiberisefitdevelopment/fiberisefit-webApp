@@ -5,13 +5,12 @@ export default function RichText({ html, className }: { html: string; className?
     <div
       className={cn(
         // Core typography plugin setup
-        'prose prose-lg max-w-none w-full prose-stone break-words',
+        'prose prose-lg max-w-none w-full prose-stone break-words font-sans',
         '[&>*]:max-w-full [&>table]:overflow-x-auto',
 
-        // Typography custom overrides for Fiberise
-        'prose-headings:font-sans prose-headings:text-gray-900',
-        'prose-h2:font-bold prose-h2:text-3xl md:prose-h2:text-4xl prose-h2:mt-8 prose-h2:mb-5 prose-h2:scroll-m-24', 
-        'prose-h3:font-medium prose-h3:text-2xl md:prose-h3:text-[22px] prose-h3:mt-6 prose-h3:mb-4 prose-h3:scroll-m-24',
+        'prose-headings:font-sans prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-[#122232]',
+        'prose-h2:text-xl md:prose-h2:text-2xl prose-h2:mt-8 prose-h2:mb-4 prose-h2:scroll-m-24',
+        'prose-h3:text-base md:prose-h3:text-lg prose-h3:mt-6 prose-h3:mb-3 prose-h3:scroll-m-24',
 
         // Links
         'prose-a:text-fyber-emerald-forest prose-a:no-underline hover:prose-a:underline hover:prose-a:decoration-2 hover:prose-a:underline-offset-4 prose-a:transition-all prose-a:duration-200',
@@ -20,7 +19,7 @@ export default function RichText({ html, className }: { html: string; className?
         'prose-li:text-gray-700 prose-ul:list-disc prose-ol:list-decimal',
 
         // Paragraphs
-        'prose-p:text-[#333333] prose-p:leading-[1.8] prose-p:mb-5 md:text-[17px]',
+        'prose-p:text-[#122232]/80 prose-p:text-sm md:prose-p:text-[15px] prose-p:leading-relaxed prose-p:mb-4',
 
         // Images (if inserted inside the content)
         'prose-img:rounded-2xl prose-img:shadow-sm prose-img:mx-auto',

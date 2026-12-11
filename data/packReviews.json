@@ -1,0 +1,194 @@
+[
+  {
+    "id": "pack-tf-1",
+    "productSlug": "transformation-pack",
+    "authorName": "Kavya R.",
+    "rating": 5,
+    "comment": "I mix it an hour before lunch. After two weeks I stopped opening the biscuit packet at 5 pm. Not magic, just less hungry.",
+    "createdAt": "2026-12-04T09:20:00Z"
+  },
+  {
+    "id": "pack-tf-2",
+    "productSlug": "transformation-pack",
+    "authorName": "Rohan Mehta",
+    "rating": 5,
+    "comment": "30 sachets finished. Portions at dinner are smaller without me thinking about it. Watermelon flavour is the one I actually look forward to.",
+    "createdAt": "2026-11-28T14:10:00Z"
+  },
+  {
+    "id": "pack-tf-3",
+    "productSlug": "transformation-pack",
+    "authorName": "Ananya Iyer",
+    "rating": 4,
+    "comment": "Gut feels quieter in the evenings. I still snack on weekends, but weekdays are under control. Would buy the 30-day pack again.",
+    "createdAt": "2026-11-21T11:05:00Z"
+  },
+  {
+    "id": "pack-tf-4",
+    "productSlug": "transformation-pack",
+    "authorName": "Vikram Shah",
+    "rating": 5,
+    "comment": "Took it before dinner for a month. I get full faster and I’m not hunting for something sweet after. Simple habit.",
+    "createdAt": "2026-11-14T18:40:00Z"
+  },
+  {
+    "id": "pack-tf-5",
+    "productSlug": "transformation-pack",
+    "authorName": "Shruti Nair",
+    "rating": 4,
+    "comment": "Lime one is fine, unflavoured in water is easier for me. Cravings are lower, bloating after meals is less. Took about 10 days to notice.",
+    "createdAt": "2026-11-08T08:15:00Z"
+  },
+  {
+    "id": "pack-tf-6",
+    "productSlug": "transformation-pack",
+    "authorName": "Aditya Kulkarni",
+    "rating": 5,
+    "comment": "Not a diet. I just drink it, wait, then eat. By week three my lunch plate looked the same but I left more on it.",
+    "createdAt": "2026-10-30T13:25:00Z"
+  },
+  {
+    "id": "pack-tf-7",
+    "productSlug": "transformation-pack",
+    "authorName": "Meenal Joshi",
+    "rating": 4,
+    "comment": "Good for office days. I forget it on travel days and I can tell. Four stars only because I wish there were more unflavoured sachets.",
+    "createdAt": "2026-10-22T16:50:00Z"
+  },
+  {
+    "id": "pack-ult-1",
+    "productSlug": "ultimate-pack",
+    "authorName": "Neha Kapoor",
+    "rating": 5,
+    "comment": "90 days meant I didn’t reorder in the middle. The band is on my wrist so I actually walk after dinner. Sachet plus steps — that combo stuck.",
+    "createdAt": "2026-12-02T10:00:00Z"
+  },
+  {
+    "id": "pack-ult-2",
+    "productSlug": "ultimate-pack",
+    "authorName": "Arjun Desai",
+    "rating": 4,
+    "comment": "FYBER was already working for me. The band just shows the lazy days. I don’t live in the app, I just glance at steps. Pack is long enough to not think about buying again.",
+    "createdAt": "2026-11-25T12:30:00Z"
+  },
+  {
+    "id": "pack-ult-3",
+    "productSlug": "ultimate-pack",
+    "authorName": "Pooja Bansal",
+    "rating": 5,
+    "comment": "Three months of the same ritual. Hunger before meals is quieter. Band reminded me I sit too much. Both together felt honest.",
+    "createdAt": "2026-11-16T09:45:00Z"
+  },
+  {
+    "id": "pack-ult-4",
+    "productSlug": "ultimate-pack",
+    "authorName": "Karthik Menon",
+    "rating": 4,
+    "comment": "Flavours lasted the whole 90 days which helped. Band pairing is simple — wear it, don’t obsess. Four stars because charging it is one extra thing, but I kept it on.",
+    "createdAt": "2026-11-07T15:20:00Z"
+  },
+  {
+    "id": "pack-ult-5",
+    "productSlug": "ultimate-pack",
+    "authorName": "Divya Rao",
+    "rating": 5,
+    "comment": "I wanted one pack that covers a full season. I take the sachet before lunch, walk in the evening. Clothes sit better than in January.",
+    "createdAt": "2026-10-29T11:10:00Z"
+  },
+  {
+    "id": "pack-ult-6",
+    "productSlug": "ultimate-pack",
+    "authorName": "Sameer Khan",
+    "rating": 4,
+    "comment": "Not overnight. Month two is when portions felt automatic. LYTE didn’t change FYBER — it just made the rest of the day visible.",
+    "createdAt": "2026-10-18T17:05:00Z"
+  },
+  {
+    "id": "pack-el-1",
+    "productSlug": "elite-pack",
+    "authorName": "Sneha Patil",
+    "rating": 5,
+    "comment": "I already knew FYBER worked. Elite is so I don’t run out. Four months, same 60-minute wait, no gap. That’s the whole point.",
+    "createdAt": "2026-12-01T08:40:00Z"
+  },
+  {
+    "id": "pack-el-2",
+    "productSlug": "elite-pack",
+    "authorName": "Rahul Banerjee",
+    "rating": 4,
+    "comment": "Per sachet this made more sense than buying 30-day packs again and again. Routine didn’t break during a work trip because I had stock.",
+    "createdAt": "2026-11-22T13:55:00Z"
+  },
+  {
+    "id": "pack-el-3",
+    "productSlug": "elite-pack",
+    "authorName": "Ishita Agarwal",
+    "rating": 5,
+    "comment": "Long enough that it stopped feeling like a “plan”. Mix, wait, eat. Gut is calmer. I won’t go back to monthly reorders.",
+    "createdAt": "2026-11-12T10:25:00Z"
+  },
+  {
+    "id": "pack-el-4",
+    "productSlug": "elite-pack",
+    "authorName": "Nikhil Reddy",
+    "rating": 4,
+    "comment": "120 sachets is a lot of boxes in the kitchen, but I haven’t missed a weekday dose. Cravings are boring now, in a good way.",
+    "createdAt": "2026-11-03T19:00:00Z"
+  },
+  {
+    "id": "pack-el-5",
+    "productSlug": "elite-pack",
+    "authorName": "Anjali Deshmukh",
+    "rating": 5,
+    "comment": "Second time on FYBER, first time on Elite. Continuity matters. When I used to finish a 30-day pack and wait, hunger came back. This didn’t happen.",
+    "createdAt": "2026-10-24T14:35:00Z"
+  },
+  {
+    "id": "pack-el-6",
+    "productSlug": "elite-pack",
+    "authorName": "Varun Malhotra",
+    "rating": 4,
+    "comment": "No band in this one — that’s fine, I only wanted sachets. Four months of fibre before meals. Energy in the afternoon is steadier.",
+    "createdAt": "2026-10-15T09:50:00Z"
+  },
+  {
+    "id": "pack-st-1",
+    "productSlug": "starter-pack",
+    "authorName": "Priyanka G.",
+    "rating": 5,
+    "comment": "Seven days was enough to learn the timing. I feel fuller at lunch. Moving to the 30-day pack next.",
+    "createdAt": "2026-12-06T07:30:00Z"
+  },
+  {
+    "id": "pack-st-2",
+    "productSlug": "starter-pack",
+    "authorName": "Harsh Vora",
+    "rating": 4,
+    "comment": "Didn’t expect much from a week. Evenings were less heavy. Flavour is fine. I’ll try a longer pack.",
+    "createdAt": "2026-11-29T12:00:00Z"
+  },
+  {
+    "id": "pack-st-3",
+    "productSlug": "starter-pack",
+    "authorName": "Nandini Pillai",
+    "rating": 5,
+    "comment": "Good trial. Mix, wait one hour, eat. By day five I wasn’t picking at snacks at 6. Simple.",
+    "createdAt": "2026-11-19T16:15:00Z"
+  },
+  {
+    "id": "pack-st-4",
+    "productSlug": "starter-pack",
+    "authorName": "Kunal Jain",
+    "rating": 4,
+    "comment": "Short pack, honest trial. Watermelon is okay. I get why people continue — hunger is quieter if you actually wait the 60 minutes.",
+    "createdAt": "2026-11-09T08:05:00Z"
+  },
+  {
+    "id": "pack-st-5",
+    "productSlug": "starter-pack",
+    "authorName": "Ritu Sharma",
+    "rating": 5,
+    "comment": "Used it before dinner only. Felt like a fair test. Not a miracle week, but I want another month of this.",
+    "createdAt": "2026-10-31T18:20:00Z"
+  }
+]

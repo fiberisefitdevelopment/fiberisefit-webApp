@@ -67,7 +67,7 @@ export default async function BlogDetailPage(props: Props) {
   })
 
   return (
-    <article className="w-full bg-[#F5F0EB] relative pb-24 pt-24 md:pt-32">
+    <article className="relative w-full bg-[#F6F3EC] pb-24 pt-24 font-sans md:pt-32">
       {/* Schema Injection */}
       <script
         type="application/ld+json"
@@ -77,22 +77,21 @@ export default async function BlogDetailPage(props: Props) {
       <div className="max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* White Card Container for Blog */}
-        <div className="w-full overflow-hidden bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-12 lg:p-16 mb-12">
+        <div className="mb-12 w-full overflow-hidden rounded-2xl border border-[#122232]/10 bg-[#FAF8F3] p-6 md:p-12 lg:p-16">
           
           {/* Breadcrumb */}
-          <nav className="text-sm text-gray-500 mb-8 w-full">
+          <nav className="mb-8 w-full text-[11px] font-medium uppercase tracking-[0.16em] text-[#122232]/50">
           <div className="flex items-center gap-2">
-            <Link href="/" className="hover:text-black transition-colors">Home</Link>
-            <span>›</span>
-            <Link href="/blogs" className="hover:text-black transition-colors">Blog</Link>
-            <span>›</span>
-            <span className="text-gray-900 truncate max-w-[200px] md:max-w-none">{article.title}</span>
+            <Link href="/" className="hover:text-[#122232]">Home</Link>
+            <span>/</span>
+            <Link href="/blogs" className="hover:text-[#122232]">Blog</Link>
+            <span>/</span>
+            <span className="truncate max-w-[200px] normal-case tracking-normal text-[#122232] md:max-w-none">{article.title}</span>
           </div>
         </nav>
 
-        {/* 1. Header & Title */}
         <header className="mb-8">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-bold text-gray-900 tracking-tight leading-[1.15] mb-8">
+          <h1 className="mb-6 text-2xl font-semibold leading-tight tracking-tight text-[#122232] md:text-4xl">
             {article.title}
           </h1>
 
@@ -167,7 +166,7 @@ export default async function BlogDetailPage(props: Props) {
           {/* 6. Render Extracted FAQs (Accordion style) */}
           {faqs.length > 0 && (
             <div className="w-full mt-8" id="frequently-asked-questions">
-              <h2 className="text-2xl font-bold text-gray-900 mb-6">Frequently Asked Questions</h2>
+              <h2 className="mb-6 text-xl font-semibold tracking-tight text-[#122232] md:text-2xl">Frequently Asked Questions</h2>
               <div className="flex flex-col gap-3">
                 {faqs.map((faq, idx) => (
                   <details key={idx} className="group bg-gray-50 rounded-xl border border-gray-200 overflow-hidden cursor-pointer">
@@ -225,9 +224,9 @@ export default async function BlogDetailPage(props: Props) {
 
       {/* 9. Related Articles Section */}
       {relatedArticles.length > 0 && (
-        <section className="mt-12 w-full bg-[#F5F0EB] py-12">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2 className="text-3xl font-bold text-gray-900 mb-10">You May Also Like</h2>
+        <section className="mt-12 w-full bg-[#F6F3EC] py-12">
+          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+            <h2 className="mb-10 text-xl font-semibold tracking-tight text-[#122232] md:text-2xl">You May Also Like</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {relatedArticles.map((rel) => (
                 <BlogCard key={rel.id} article={rel} />
