@@ -1,21 +1,50 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { ShoppingCart, User, LogOut, MapPin } from 'lucide-react'
+import { usePathname, useRouter } from 'next/navigation'
+import {
+  Award,
+  ChevronDown,
+  Heart,
+  Home,
+  LifeBuoy,
+  LogOut,
+  MapPin,
+  ShoppingBag,
+  User,
+} from 'lucide-react'
 import { signOut } from 'firebase/auth'
 import { auth } from '@/lib/firebase/config'
-import { useRouter } from 'next/navigation'
+import { useWishlistStore } from '@/store/wishlistStore'
 
 const navItems = [
-  { href: '/account/orders', label: 'Orders', icon: ShoppingCart },
+  { href: '/account', label: 'Home', icon: Home, exact: true },
+  { href: '/account/orders', label: 'My orders', icon: ShoppingBag, match: '/account/orders' },
+  { href: '/account/details', label: 'My profile', icon: User },
+  { href: '/account/membership', label: 'Membership', icon: Award },
+  { href: '/account/tickets', label: 'Tickets', icon: LifeBuoy },
   { href: '/account/addresses', label: 'Addresses', icon: MapPin },
-  { href: '/account/details', label: 'Account details', icon: User },
 ]
 
-export function AccountSidebar() {
+function isActive(pathname: string, item: (typeof navItems)[number]) {
+  if (item.exact) return pathname === item.href
+  if (item.match) return pathname === item.match || pathname.startsWith(`${item.match}/`)
+  return pathname === item.href || pathname.startsWith(`${item.href}/`)
+}
+
+export function AccountSidebar({ customerName = '' }: { customerName?: string }) {
   const pathname = usePathname()
   const router = useRouter()
+  const openWishlist = useWishlistStore((state) => state.openWishlist)
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname])
+
+  const currentItem = navItems.find((item) => isActive(pathname, item)) ?? navItems[0]
+  const CurrentIcon = currentItem.icon
 
   const handleLogout = async () => {
     try {
@@ -26,39 +55,64 @@ export function AccountSidebar() {
     }
   }
 
+  const itemClass = (active: boolean) =>
+    `flex w-full items-center gap-3 border-l-2 px-4 py-3 text-sm transition-colors ${
+      active
+        ? 'border-[#111111] bg-[#F6F6F6] font-medium text-[#111111]'
+        : 'border-transparent text-[#6B6B6B] hover:bg-[#FAFAFA] hover:text-[#111111]'
+    }`
+
   return (
-    <aside className="w-full lg:w-56 flex-shrink-0">
-      <nav className="border border-gray-200 rounded-lg bg-white overflow-hidden">
-        {navItems.map((item) => {
-          const isActive =
-            item.href === '/account/orders'
-              ? pathname === '/account/orders' || pathname.startsWith('/account/orders/')
-              : pathname.startsWith(item.href)
-          const Icon = item.icon
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center gap-3 px-4 py-3.5 text-left border-b border-gray-100 last:border-b-0 transition-colors ${
-                isActive
-                  ? 'bg-gray-100 text-gray-900 font-semibold'
-                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-              }`}
-            >
-              <Icon className="w-5 h-5 flex-shrink-0 text-gray-500" />
-              <span>{item.label}</span>
-            </Link>
-          )
-        })}
+    <aside className="w-full shrink-0 lg:w-[240px]">
+      <div className="rounded-xl border border-[#EBEBEB] bg-white lg:sticky lg:top-28">
+        <div className="hidden px-5 pb-3 pt-5 lg:block">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#111111] text-white">
+            <User className="h-7 w-7" strokeWidth={1.6} />
+          </div>
+          <p className="mt-3 text-sm font-medium leading-snug text-[#111111]">
+            {customerName || 'Your profile'}
+          </p>
+        </div>
         <button
           type="button"
-          onClick={handleLogout}
-          className="flex w-full items-center gap-3 px-4 py-3.5 text-left border-b border-gray-100 text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left lg:hidden"
+          aria-expanded={menuOpen}
+          aria-controls="account-nav"
+          onClick={() => setMenuOpen((open) => !open)}
         >
-          <LogOut className="w-5 h-5 flex-shrink-0 text-gray-500" />
-          <span>Customer Logout</span>
+          <span className="flex min-w-0 items-center gap-3">
+            <CurrentIcon className="h-[18px] w-[18px] shrink-0 text-[#111111]" strokeWidth={1.6} />
+            <span className="truncate text-sm font-medium text-[#111111]">{currentItem.label}</span>
+          </span>
+          <ChevronDown
+            className={`h-5 w-5 shrink-0 text-[#6B6B6B] transition-transform ${menuOpen ? 'rotate-180' : ''}`}
+            strokeWidth={1.6}
+          />
         </button>
-      </nav>
+        <nav
+          id="account-nav"
+          className={`${menuOpen ? 'block border-t border-[#EBEBEB] pb-2' : 'hidden'} lg:block lg:border-0 lg:pb-2 lg:pt-2`}
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon
+            const active = isActive(pathname, item)
+            return (
+              <Link key={item.href} href={item.href} className={itemClass(active)}>
+                <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
+                <span>{item.label}</span>
+              </Link>
+            )
+          })}
+          <button type="button" onClick={() => openWishlist()} className={itemClass(false)}>
+            <Heart className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
+            <span>Wishlist</span>
+          </button>
+          <button type="button" onClick={() => void handleLogout()} className={itemClass(false)}>
+            <LogOut className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
+            <span>Logout</span>
+          </button>
+        </nav>
+      </div>
     </aside>
   )
 }

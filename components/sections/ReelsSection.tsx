@@ -9,7 +9,13 @@ const duplicatedReels = (() => {
   return [...reelsData, ...reelsData]
 })()
 
-export default function ReelsSection() {
+export default function ReelsSection({
+  className = '',
+  edgeFromClassName = 'from-[#faf8f3]',
+}: {
+  className?: string
+  edgeFromClassName?: string
+}) {
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null)
   const [isGlobalMuted, setIsGlobalMuted] = useState(true)
   const sectionRef = useRef<HTMLElement>(null)
@@ -137,7 +143,7 @@ export default function ReelsSection() {
     pauseAutoScroll()
     if (activeVideoId === uniqueKey && userPlayingRef.current) {
       userPlayingRef.current = false
-      setIsGlobalMuted(true)
+      setActiveVideoId(null)
       resumeAutoScrollSoon(800)
       return
     }
@@ -147,17 +153,28 @@ export default function ReelsSection() {
   }
 
   return (
-    <section ref={sectionRef} className="pt-12 md:pt-16 lg:pt-20 pb-12 md:pb-16 lg:pb-20 bg-fyber-ivory-dream">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-8 md:mb-12">
-          <h2 className="mb-4 text-2xl font-bold uppercase tracking-wide text-black md:text-3xl lg:text-4xl">
-            Real stories, real recommendations
-          </h2>
-        </div>
+    <section
+      ref={sectionRef}
+      className={`relative bg-fyber-ivory-dream pb-12 pt-8 md:pb-16 md:pt-10 lg:pb-20 lg:pt-12 ${className}`}
+    >
+      <div className="relative mx-auto mb-8 max-w-7xl px-4 text-center sm:px-6 md:mb-10 lg:px-8">
+        <h2 className="text-sm font-semibold uppercase tracking-[0.22em] text-[#8a7a62] md:text-base">
+          Real stories, real recommendations
+        </h2>
+      </div>
 
+      <div className="relative">
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r ${edgeFromClassName} to-transparent md:w-16 lg:w-24`}
+        />
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l ${edgeFromClassName} to-transparent md:w-16 lg:w-24`}
+        />
         <div
           ref={scrollerRef}
-          className="relative flex gap-4 md:gap-6 overflow-x-auto scrollbar-hide overscroll-x-contain pb-2 -mx-4 sm:-mx-6 px-4 sm:px-6"
+          className="flex gap-3 overflow-x-auto overscroll-x-contain px-6 pb-2 scrollbar-hide md:gap-4 md:px-10 lg:px-14"
           style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
         >
           {duplicatedReels.map((reel, index) => {

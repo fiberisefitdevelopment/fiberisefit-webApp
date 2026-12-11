@@ -12,6 +12,8 @@ type SlidingImageGalleryProps = {
   padClassName?: string
   unoptimized?: boolean
   sizes?: string
+  objectFit?: 'contain' | 'cover'
+  frameClassName?: string
   onImageError?: (index: number) => void
 }
 
@@ -22,6 +24,8 @@ export default function SlidingImageGallery({
   padClassName = '',
   unoptimized = false,
   sizes = '(max-width: 768px) 100vw, 50vw',
+  objectFit = 'contain',
+  frameClassName = 'bg-white',
   onImageError,
 }: SlidingImageGalleryProps) {
   const count = images.length
@@ -96,7 +100,7 @@ export default function SlidingImageGallery({
   if (!count) return null
 
   return (
-    <div className="absolute inset-0 overflow-hidden bg-white">
+    <div className={`absolute inset-0 overflow-hidden ${frameClassName}`}>
       <div
         className="flex h-full w-full min-w-0"
         onTransitionEnd={handleTransitionEnd}
@@ -125,8 +129,8 @@ export default function SlidingImageGallery({
                 {...(isLcpSlide
                   ? { priority: true as const }
                   : { loading: 'lazy' as const })}
-                className="h-full w-full object-contain"
-                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                className={`h-full w-full ${objectFit === 'cover' ? 'object-cover' : 'object-contain'}`}
+                style={{ width: '100%', height: '100%', objectFit }}
                 onError={() => onImageError?.(imageIndex)}
               />
             </div>

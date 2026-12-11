@@ -51,15 +51,25 @@ const FAQ_ITEMS: FAQItem[] = [
   }
 ]
 
+const MOBILE_VISIBLE = 4
+const DESKTOP_VISIBLE = 6
+
 export default function FAQSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
+  const [expanded, setExpanded] = useState(false)
+  const mobileHidden = Math.max(0, FAQ_ITEMS.length - MOBILE_VISIBLE)
+  const desktopHidden = Math.max(0, FAQ_ITEMS.length - DESKTOP_VISIBLE)
 
   const toggleFAQ = (index: number) => {
     setOpenIndex(openIndex === index ? null : index)
   }
 
   return (
-    <section className="w-full bg-white py-12 md:py-16" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
+    <section className="relative w-full bg-[#F6F3EC] pt-10 pb-4 md:pb-12 md:pt-16" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 hidden h-16 bg-gradient-to-b from-white to-transparent md:block"
+      />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Header */}
@@ -76,10 +86,17 @@ export default function FAQSection() {
         <div className="border-t border-gray-200">
           {FAQ_ITEMS.map((item, index) => {
             const isOpen = openIndex === index
+            const rowClass = expanded
+              ? ''
+              : index < MOBILE_VISIBLE
+                ? ''
+                : index < DESKTOP_VISIBLE
+                  ? 'hidden md:block'
+                  : 'hidden'
             return (
               <div 
                 key={index} 
-                className="border-b border-gray-200 py-6 md:py-8 first:pt-0"
+                className={`border-b border-gray-200 py-6 md:py-8 first:pt-0 ${rowClass}`}
               >
                 <button
                   type="button"
@@ -106,6 +123,24 @@ export default function FAQSection() {
             )
           })}
         </div>
+
+        {!expanded && mobileHidden > 0 ? (
+          <div className={`mt-5 flex justify-center md:mt-8 ${desktopHidden === 0 ? 'md:hidden' : ''}`}>
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="inline-flex items-center gap-2 border-b border-black pb-1 text-sm font-semibold uppercase tracking-wider text-black transition-opacity hover:opacity-70"
+            >
+              Load more
+              <span className="normal-case tracking-normal text-gray-500 md:hidden">({mobileHidden})</span>
+              {desktopHidden > 0 ? (
+                <span className="hidden normal-case tracking-normal text-gray-500 md:inline">
+                  ({desktopHidden})
+                </span>
+              ) : null}
+            </button>
+          </div>
+        ) : null}
 
       </div>
     </section>

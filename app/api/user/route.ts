@@ -68,6 +68,11 @@ export async function GET(request: NextRequest) {
     firstName: data?.firstName ?? '',
     lastName: data?.lastName ?? '',
     displayName: data?.displayName ?? '',
+    dateOfBirth: data?.dateOfBirth ?? '',
+    gender: data?.gender ?? '',
+    dietPreference: data?.dietPreference ?? '',
+    email: data?.email ?? '',
+    healthGoal: data?.healthGoal ?? '',
     address,
   })
 }
@@ -98,6 +103,11 @@ export async function PATCH(request: NextRequest) {
   if (typeof body.firstName === 'string') updates.firstName = body.firstName
   if (typeof body.lastName === 'string') updates.lastName = body.lastName
   if (typeof body.displayName === 'string') updates.displayName = body.displayName
+  if (typeof body.dateOfBirth === 'string') updates.dateOfBirth = body.dateOfBirth
+  if (typeof body.gender === 'string') updates.gender = body.gender
+  if (typeof body.dietPreference === 'string') updates.dietPreference = body.dietPreference
+  if (typeof body.email === 'string') updates.email = body.email
+  if (typeof body.healthGoal === 'string') updates.healthGoal = body.healthGoal
   if (body.address && typeof body.address === 'object') {
     updates.address = readAddress(body.address)
     updates.addressSource = 'profile'

@@ -3,6 +3,7 @@ import { adminAuth, adminDb, isAdminInitialized, getInitError } from '@/lib/fire
 import { shopifyFetch } from '@/lib/shopify/client'
 import { CART_CREATE_MUTATION, CART_UPDATE_MUTATION, CART_BUYER_IDENTITY_UPDATE_MUTATION, CART_DISCOUNT_CODES_UPDATE_MUTATION } from '@/lib/shopify/queries'
 import { getCampaignBySlug, logCampaignEvent } from '@/lib/campaigns'
+import { fitComboCodeFor } from '@/lib/starter-combo'
 import { addressFromLatestOrder, emptyAddress, readAddress } from '@/lib/customer-address'
 export const dynamic = 'force-dynamic'
 
@@ -112,6 +113,9 @@ export async function POST(request: NextRequest) {
     }
 
     let finalDiscountCode = discountCode?.trim()
+    if (!finalDiscountCode) {
+      finalDiscountCode = fitComboCodeFor(items)
+    }
 
     // 10. Checkout Validation: Before order placement: revalidate campaign expiry, ensure discount still active
     if (campaignSlug) {
@@ -326,6 +330,7 @@ export async function POST(request: NextRequest) {
           return NextResponse.json(
             {
               checkoutUrl,
+              cartId,
               discountError: errMsg,
             },
             { status: 200 }
@@ -365,7 +370,7 @@ export async function POST(request: NextRequest) {
     }
 
     console.log('✅ Checkout created successfully:', checkoutUrl)
-    return NextResponse.json({ checkoutUrl })
+    return NextResponse.json({ checkoutUrl, cartId })
   } catch (error: any) {
     console.error('❌ Error in /api/checkout/create:', error)
     

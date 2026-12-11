@@ -12,6 +12,7 @@ interface TicketResponseItem {
   name: string | null
   phone: string | null
   orderId: string | null
+  issueType: string | null
   description: string | null
   imageUrl: string | null
   status: string | null
@@ -33,6 +34,7 @@ interface CreateTicketBody {
   name?: string
   phone?: string
   orderId?: string | null
+  issueType?: string | null
   description?: string
   imageUrl?: string | null
 }
@@ -100,6 +102,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const limit = parseLimit(searchParams.get('limit'))
     const status = normalizeStatus(searchParams.get('status'))
+    const phoneDigits = (searchParams.get('phone') || '').replace(/\D/g, '').slice(-10)
 
     // Keep query index-free: fetch newest, then apply status filter in memory.
     // This avoids requiring a composite index for (status, created_at).
@@ -117,22 +120,28 @@ export async function GET(request: NextRequest) {
         name: (data.name as string) ?? null,
         phone: (data.phone as string) ?? null,
         orderId: (data.order_id as string) ?? null,
+        issueType: (data.issue_type as string) ?? null,
         description: (data.description as string) ?? null,
         imageUrl: (data.image_url as string) ?? null,
         status: (data.status as string) ?? null,
         createdAt: toIsoString(data.created_at),
       }
     })
-    const tickets = status
-      ? allTickets.filter((ticket) => (ticket.status ?? '').toLowerCase() === status)
-      : allTickets
+    const tickets = allTickets.filter((ticket) => {
+      if (status && (ticket.status ?? '').toLowerCase() !== status) return false
+      if (phoneDigits) {
+        const ticketPhone = (ticket.phone || '').replace(/\D/g, '').slice(-10)
+        return ticketPhone === phoneDigits
+      }
+      return true
+    })
     const limitedTickets = tickets.slice(0, limit)
 
     return NextResponse.json(
       {
         success: true,
         count: limitedTickets.length,
-        filters: { status, limit },
+        filters: { status, limit, phone: phoneDigits || null },
         tickets: limitedTickets,
       },
       { status: 200 }
@@ -167,11 +176,12 @@ export async function POST(request: NextRequest) {
   const phone = normalizeOptionalString(body.phone)
   const description = normalizeOptionalString(body.description)
   const orderId = normalizeOptionalString(body.orderId)
+  const issueType = normalizeOptionalString(body.issueType)
   const imageUrl = normalizeOptionalString(body.imageUrl)
 
-  if (!name || !phone || !description) {
+  if (!name || !phone || !description || !issueType) {
     return NextResponse.json(
-      { success: false, message: 'name, phone, and description are required' },
+      { success: false, message: 'name, phone, issue type, and description are required' },
       { status: 400 }
     )
   }
@@ -211,6 +221,7 @@ export async function POST(request: NextRequest) {
       name,
       phone,
       order_id: orderId ?? null,
+      issue_type: issueType,
       description,
       image_url: imageUrl ?? null,
       status: 'open',
@@ -315,6 +326,7 @@ export async function PUT(request: NextRequest) {
           name: (data.name as string) ?? null,
           phone: (data.phone as string) ?? null,
           orderId: (data.order_id as string) ?? null,
+          issueType: (data.issue_type as string) ?? null,
           description: (data.description as string) ?? null,
           imageUrl: (data.image_url as string) ?? null,
           status: (data.status as string) ?? null,

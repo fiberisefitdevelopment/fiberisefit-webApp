@@ -97,8 +97,13 @@ export default function AccountAddressesPage() {
   if (loading) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Addresses</h1>
-        <p className="text-gray-600 mb-6">Loading your addresses…</p>
+        <div className="mb-6 border-b border-[#EEEEEE] pb-4">
+          <div className="h-7 w-36 animate-pulse rounded-md bg-[#EFEFEF]" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="h-40 animate-pulse rounded-xl bg-[#EFEFEF]" />
+          <div className="h-40 animate-pulse rounded-xl bg-[#EFEFEF]" />
+        </div>
       </div>
     )
   }
@@ -106,53 +111,57 @@ export default function AccountAddressesPage() {
   if (error) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Addresses</h1>
-        <p className="text-red-600 mb-6">{error}</p>
+        <h2 className="text-[22px] font-semibold tracking-tight text-[#111111]">Addresses</h2>
+        <p className="mt-3 text-sm text-red-600">{error}</p>
       </div>
     )
   }
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-2">Addresses</h1>
-      <p className="text-gray-600 mb-6">
-        Addresses used when placing your orders. You can use these at checkout.
+      <div className="mb-6 border-b border-[#EEEEEE] pb-4">
+        <h2 className="text-[22px] font-semibold tracking-tight text-[#111111]">Addresses</h2>
+      </div>
+      <p className="mb-8 max-w-lg text-sm text-[#7A7A7A]">
+        Addresses used on your orders. You can reuse them at checkout.
       </p>
 
       {addressesFromOrders.length === 0 ? (
-        <p className="text-gray-500">
-          No saved addresses yet. Addresses will appear here once you place orders.
-        </p>
+        <div className="rounded-3xl border border-dashed border-[#D9D3C6] bg-white/60 px-6 py-12 text-sm text-[#6B6B6B]">
+          No saved addresses yet. They will appear here after you place an order.
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {addressesFromOrders.map(({ address, orders, usedAs }, idx) => (
             <div
               key={idx}
-              className="border border-gray-200 rounded-lg p-4 bg-gray-50/50"
+              className="rounded-3xl border border-[#E4E0D6] bg-white/90 p-5 shadow-[0_12px_40px_-32px_rgba(23,23,23,0.4)]"
             >
-              <div className="flex flex-wrap gap-2 mb-2">
+              <div className="mb-3 flex flex-wrap gap-2">
                 {usedAs.map((u) => (
                   <span
                     key={u}
-                    className="text-xs font-medium uppercase tracking-wide text-gray-500 bg-gray-200 px-2 py-0.5 rounded"
+                    className="rounded-full bg-[#D7E4D4] px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-[#2F4A2E]"
                   >
                     {u}
                   </span>
                 ))}
               </div>
-              <address className="text-gray-700 text-sm not-italic">
+              <address className="text-sm not-italic leading-relaxed text-[#4A4A4A]">
                 {formatAddress(address).map((line, i) => (
-                  <p key={i}>{line}</p>
+                  <p key={i} className={i === 0 ? 'font-medium text-[#171717]' : ''}>
+                    {line}
+                  </p>
                 ))}
               </address>
-              <p className="text-xs text-gray-500 mt-2">
+              <p className="mt-4 text-xs text-[#8A8A8A]">
                 Used in order{orders.length > 1 ? 's' : ''}:{' '}
                 {orders.map((o, i) => (
                   <span key={o.id}>
                     {i > 0 && ', '}
                     <Link
                       href={`/account/orders/${encodeURIComponent(o.id)}`}
-                      className="text-gray-700 underline hover:text-gray-900"
+                      className="text-[#4E624C] underline decoration-[#D7E4D4] underline-offset-2 hover:text-[#2F4A2E]"
                     >
                       #{o.orderNumber}
                     </Link>

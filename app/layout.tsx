@@ -4,7 +4,9 @@ import { Montserrat, Playfair_Display } from 'next/font/google'
 import './globals.css'
 import SiteChrome from '@/components/SiteChrome'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { LoginDialogProvider } from '@/contexts/LoginDialogContext'
 import OpenAIPixel from "@/components/openAiPixel";
+import GokwikCheckout from '@/components/GokwikCheckout'
 const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || '907008275541276'
 
 const montserrat = Montserrat({
@@ -123,6 +125,7 @@ export default function RootLayout({
       <body className={montserrat.className} suppressHydrationWarning>
         {/* GTM noscript fallback — zero JS cost */}
         <OpenAIPixel />
+        <GokwikCheckout />
         <noscript>
           <iframe
             src="https://www.googletagmanager.com/ns.html?id=GTM-W8MBF3JG"
@@ -163,7 +166,9 @@ export default function RootLayout({
           })();`}
         </Script>
         <AuthProvider>
-          <SiteChrome>{children}</SiteChrome>
+          <LoginDialogProvider>
+            <SiteChrome>{children}</SiteChrome>
+          </LoginDialogProvider>
         </AuthProvider>
       </body>
     </html>

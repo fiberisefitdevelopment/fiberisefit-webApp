@@ -1,0 +1,17 @@
+export const INVOICE_COMPANY = {
+  legalName: 'FIBERISE FIT PRIVATE LIMITED',
+  brand: 'FIBERISE FIT',
+  tagline: 'NUTRITION • WELLNESS • EVERYDAY PERFORMANCE',
+  address1: 'Pride Corporate Park, Building A-153, Sector 136',
+  address2: 'Noida, Uttar Pradesh – 201304, India',
+  email: 'support@fiberisefit.com',
+  phone: '+91 7070705026',
+  gstin: '09AAGCF4942D1ZO',
+  pan: 'AAGCF4942D',
+  cin: 'U10799DL2025PTC451165',
+  state: 'Uttar Pradesh',
+  stateCode: '09',
+  hsn: '21069099',
+  gstRate: 0.18,
+  logoPath: '/fiberisefit dark logo.png',
+} as const

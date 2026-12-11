@@ -591,6 +591,22 @@ export const CUSTOMER_ORDERS_QUERY = `
 // Note: Despite the name, this query can be used with any supported
 // Shopify order search string (email, status, etc.).
 // Pass $after for cursor-based pagination.
+export const CUSTOMERS_BY_PHONE_QUERY = `
+  query CustomersByPhone($query: String!, $first: Int!) {
+    customers(first: $first, query: $query) {
+      edges {
+        node {
+          id
+          phone
+          defaultPhoneNumber {
+            phoneNumber
+          }
+        }
+      }
+    }
+  }
+`
+
 export const ORDERS_BY_EMAIL_QUERY = `
   query OrdersByQuery($query: String!, $first: Int!, $after: String) {
     orders(first: $first, query: $query, sortKey: CREATED_AT, reverse: true, after: $after) {
@@ -603,6 +619,7 @@ export const ORDERS_BY_EMAIL_QUERY = `
           createdAt
           displayFulfillmentStatus
           displayFinancialStatus
+          paymentGatewayNames
           totalPriceSet {
             shopMoney {
               amount

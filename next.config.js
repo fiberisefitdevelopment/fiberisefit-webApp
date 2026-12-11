@@ -16,11 +16,19 @@ const nextConfig = {
     // 1GB cap if someone runs `npm run dev:turbo`.
     turbopackMemoryLimit: 1024 * 1024 * 1024,
   },
+  env: {
+    NEXT_PUBLIC_GOKWIK_MID:
+      process.env.NEXT_PUBLIC_GOKWIK_MID || process.env.GoKwik_Merchant_Id || '',
+    NEXT_PUBLIC_GOKWIK_ENV: process.env.NEXT_PUBLIC_GOKWIK_ENV || 'production',
+    NEXT_PUBLIC_GOKWIK_STORE_ID: process.env.NEXT_PUBLIC_GOKWIK_STORE_ID || '95936807187',
+  },
   devIndicators: false,
   // So preview tunnels and this LAN can load /_next assets
   allowedDevOrigins: ['*.trycloudflare.com', '192.168.1.45', '192.168.1.75'],
   images: {
     formats: ['image/avif', 'image/webp'],
+    qualities: [75, 90],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 2560, 3840],
     remotePatterns: [
       {
         protocol: 'https',

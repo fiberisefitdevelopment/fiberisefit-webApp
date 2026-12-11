@@ -1,49 +1,28 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useOrders } from '@/hooks/useOrders'
-import { Eye } from 'lucide-react'
-import { useAuth } from '@/contexts/AuthContext'
+import { ArrowRight, Package, Search } from 'lucide-react'
+import { DateRangePicker } from '@/components/account/DateRangePicker'
+import { AccountPulse, AccountSectionTitle } from '@/components/account/AccountChrome'
 
-const PAGE_SIZE = 10
+const PAGE_SIZE = 4
 
-type TicketStatus = 'open' | 'in_progress' | 'closed'
-
-interface ActiveTicket {
-  id: string
-  ticketId: string | null
-  name: string | null
-  phone: string | null
-  orderId: string | null
-  description: string | null
-  imageUrl: string | null
-  status: TicketStatus | string | null
-  createdAt: string | null
-}
-
-interface TicketComment {
-  id: string
-  message: string
-  authorName: string | null
-  authorType: 'user' | 'agent' | 'system' | string
-  createdAt: string | null
-}
+type StatusFilter = 'all' | 'unfulfilled' | 'fulfilled' | 'refunded'
+type SortKey = 'newest' | 'oldest' | 'amount-desc' | 'amount-asc'
 
 export default function AccountOrdersPage() {
   const router = useRouter()
-  const { rawOrders, loading, error, hasNextPage, loadMore } = useOrders()
-  const { phone: authPhone } = useAuth()
+  const { rawOrders, loading, error } = useOrders()
   const [page, setPage] = useState(1)
-  const [activeTicket, setActiveTicket] = useState<ActiveTicket | null>(null)
-  const [loadingTicket, setLoadingTicket] = useState(false)
-  const [ticketError, setTicketError] = useState<string | null>(null)
-  const [comments, setComments] = useState<TicketComment[]>([])
-  const [loadingComments, setLoadingComments] = useState(false)
-  const [commentInput, setCommentInput] = useState('')
-  const [commentSubmitting, setCommentSubmitting] = useState(false)
-  const [commentError, setCommentError] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [sortKey, setSortKey] = useState<SortKey>('newest')
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
 
   useEffect(() => {
     if (error === 'Not authenticated') {
@@ -51,83 +30,63 @@ export default function AccountOrdersPage() {
     }
   }, [error, router])
 
-  useEffect(() => {
-    const phoneDigits = (authPhone || '').replace(/\D/g, '').slice(-10)
-    if (!phoneDigits) return
+  const filteredOrders = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const from = fromDate ? new Date(`${fromDate}T00:00:00`) : null
+    const to = toDate
+      ? new Date(`${toDate}T23:59:59`)
+      : fromDate
+        ? new Date(`${fromDate}T23:59:59`)
+        : null
 
-    let cancelled = false
-    async function fetchActiveTicket() {
-      setLoadingTicket(true)
-      setTicketError(null)
-      try {
-        const [openRes, inProgressRes] = await Promise.all([
-          fetch('/api/support/tickets?status=open&limit=500'),
-          fetch('/api/support/tickets?status=in_progress&limit=500'),
-        ])
-
-        if (!openRes.ok || !inProgressRes.ok) {
-          throw new Error('Failed to load support tickets')
-        }
-
-        const openJson = (await openRes.json()) as { tickets?: ActiveTicket[] }
-        const inProgressJson = (await inProgressRes.json()) as { tickets?: ActiveTicket[] }
-        const pool = [...(inProgressJson.tickets || []), ...(openJson.tickets || [])]
-
-        const found = pool.find((ticket) => {
-          const ticketPhoneDigits = (ticket.phone || '').replace(/\D/g, '').slice(-10)
-          return ticketPhoneDigits === phoneDigits
-        }) || null
-
-        if (!cancelled) setActiveTicket(found)
-      } catch (e: unknown) {
-        if (!cancelled) {
-          const msg = e instanceof Error ? e.message : 'Failed to load active ticket'
-          setTicketError(msg)
-        }
-      } finally {
-        if (!cancelled) setLoadingTicket(false)
+    const next = rawOrders.filter((order) => {
+      if (q) {
+        const haystack = [
+          order.orderNumber,
+          order.id,
+          ...(order.items || []).map((item) => item.title),
+        ]
+          .join(' ')
+          .toLowerCase()
+        if (!haystack.includes(q)) return false
       }
-    }
 
-    fetchActiveTicket()
-    return () => { cancelled = true }
-  }, [authPhone])
+      const fulfillment = (order.status || '').toLowerCase()
+      const refunded = (order.financialStatus || '').toUpperCase() === 'REFUNDED'
+      if (statusFilter === 'refunded' && !refunded) return false
+      if (statusFilter === 'fulfilled' && fulfillment !== 'fulfilled' && fulfillment !== 'delivered') return false
+      if (statusFilter === 'unfulfilled' && (refunded || fulfillment === 'fulfilled' || fulfillment === 'delivered')) return false
+
+      if (from || to) {
+        const created = new Date(order.createdAt)
+        if (Number.isNaN(created.getTime())) return false
+        if (from && created < from) return false
+        if (to && created > to) return false
+      }
+
+      return true
+    })
+
+    next.sort((a, b) => {
+      if (sortKey === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      if (sortKey === 'amount-desc') return (b.totalAmount || 0) - (a.totalAmount || 0)
+      if (sortKey === 'amount-asc') return (a.totalAmount || 0) - (b.totalAmount || 0)
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    })
+
+    return next
+  }, [rawOrders, search, statusFilter, sortKey, fromDate, toDate])
 
   useEffect(() => {
-    if (!activeTicket) {
-      setComments([])
-      return
-    }
-    const ticketId = activeTicket.id
+    setPage(1)
+  }, [search, statusFilter, sortKey, fromDate, toDate])
 
-    let cancelled = false
-    async function fetchComments() {
-      setLoadingComments(true)
-      setCommentError(null)
-      try {
-        const res = await fetch(`/api/support/tickets/${encodeURIComponent(ticketId)}/comments`)
-        if (!res.ok) throw new Error('Failed to load ticket comments')
-        const data = (await res.json()) as { comments?: TicketComment[] }
-        if (!cancelled) setComments(data.comments || [])
-      } catch (e: unknown) {
-        if (!cancelled) {
-          const msg = e instanceof Error ? e.message : 'Failed to load comments'
-          setCommentError(msg)
-        }
-      } finally {
-        if (!cancelled) setLoadingComments(false)
-      }
-    }
-
-    fetchComments()
-    return () => { cancelled = true }
-  }, [activeTicket?.id])
-
-  const totalPages = Math.max(1, Math.ceil(rawOrders.length / PAGE_SIZE))
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE))
   const start = (page - 1) * PAGE_SIZE
-  const paginatedOrders = rawOrders.slice(start, start + PAGE_SIZE)
+  const paginatedOrders = filteredOrders.slice(start, start + PAGE_SIZE)
   const canNext = page < totalPages
   const canPrev = page > 1
+  const hasFilters = Boolean(search || statusFilter !== 'all' || fromDate || toDate || sortKey !== 'newest')
 
   const formatDate = (dateStr: string) => {
     try {
@@ -152,246 +111,214 @@ export default function AccountOrdersPage() {
   const isRefunded = (order: { financialStatus?: string }) =>
     (order.financialStatus || '').toUpperCase() === 'REFUNDED'
 
-  const formatDateTime = (dateStr: string | null) => {
-    if (!dateStr) return '—'
-    try {
-      return new Date(dateStr).toLocaleString('en-IN', {
-        year: 'numeric',
-        month: 'short',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    } catch {
-      return dateStr
-    }
-  }
-
-  const submitComment = async () => {
-    const ticketId = activeTicket?.id
-    if (!ticketId || !commentInput.trim()) return
-
-    setCommentSubmitting(true)
-    setCommentError(null)
-    try {
-      const res = await fetch(`/api/support/tickets/${encodeURIComponent(ticketId)}/comments`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: commentInput.trim(),
-          authorType: 'user',
-        }),
-      })
-      const data = (await res.json().catch(() => ({}))) as { success?: boolean; message?: string }
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Failed to post comment')
-      }
-
-      setCommentInput('')
-      const commentsRes = await fetch(`/api/support/tickets/${encodeURIComponent(ticketId)}/comments`)
-      if (commentsRes.ok) {
-        const commentsData = (await commentsRes.json()) as { comments?: TicketComment[] }
-        setComments(commentsData.comments || [])
-      }
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Failed to post comment'
-      setCommentError(msg)
-    } finally {
-      setCommentSubmitting(false)
-    }
+  const statusClass = (order: { financialStatus?: string; status?: string }) => {
+    if (isRefunded(order)) return 'bg-[#F8EEEA] text-[#8A5A4A]'
+    const s = (order.status || '').toLowerCase()
+    if (s === 'fulfilled' || s === 'delivered') return 'bg-[#D7E4D4] text-[#2F4A2E]'
+    return 'bg-[#F4F0E8] text-[#5C5C5C]'
   }
 
   if (error && error !== 'Not authenticated') {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-4">Orders</h1>
-        <p className="text-red-600">{error}</p>
+        <AccountSectionTitle>My orders</AccountSectionTitle>
+        <p className="text-sm text-red-600">{error}</p>
       </div>
     )
   }
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Orders</h1>
+      <AccountSectionTitle
+        action={
+          !loading && rawOrders.length > 0 ? (
+            <p className="text-sm text-[#7A7A7A]">
+              {filteredOrders.length} of {rawOrders.length} order{rawOrders.length === 1 ? '' : 's'}
+            </p>
+          ) : null
+        }
+      >
+        My orders
+      </AccountSectionTitle>
 
-      <section className="mb-8 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:p-5">
-        <h2 className="text-lg font-semibold text-gray-900 mb-3">Active Support Ticket</h2>
-        {loadingTicket ? (
-          <p className="text-sm text-gray-600">Checking your active ticket...</p>
-        ) : ticketError ? (
-          <p className="text-sm text-red-600">{ticketError}</p>
-        ) : !activeTicket ? (
-          <p className="text-sm text-gray-600">No active ticket found for your account.</p>
-        ) : (
-          <div className="space-y-4">
-            <div className="rounded-lg border border-gray-200 bg-white p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-medium text-gray-900">
-                  {activeTicket.ticketId || activeTicket.id}
-                </p>
-                <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800">
-                  {(activeTicket.status || 'open').toString().replace('_', ' ')}
-                </span>
-              </div>
-              <p className="text-sm text-gray-600 mt-2">{activeTicket.description || 'No description'}</p>
-              <p className="text-xs text-gray-500 mt-2">Created: {formatDateTime(activeTicket.createdAt)}</p>
-            </div>
-
-            <div className="rounded-lg border border-gray-200 bg-white p-4">
-              <h3 className="text-sm font-semibold text-gray-900 mb-3">Conversation</h3>
-              {loadingComments ? (
-                <p className="text-sm text-gray-600">Loading comments...</p>
-              ) : comments.length === 0 ? (
-                <p className="text-sm text-gray-600">No comments yet. You can post an update below.</p>
-              ) : (
-                <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                  {comments.map((comment) => (
-                    <div key={comment.id} className="rounded-md border border-gray-200 bg-gray-50 p-3">
-                      <p className="text-sm text-gray-900">{comment.message}</p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        {(comment.authorType || 'user').toUpperCase()} • {formatDateTime(comment.createdAt)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="mt-3 space-y-2">
-                <textarea
-                  value={commentInput}
-                  onChange={(e) => setCommentInput(e.target.value)}
-                  placeholder="Write an update or question..."
-                  rows={3}
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-black/20"
-                />
-                {commentError ? <p className="text-xs text-red-600">{commentError}</p> : null}
-                <button
-                  type="button"
-                  onClick={submitComment}
-                  disabled={commentSubmitting || !commentInput.trim()}
-                  className="inline-flex items-center rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {commentSubmitting ? 'Posting...' : 'Post Comment'}
-                </button>
-              </div>
-            </div>
+      {rawOrders.length > 0 ? (
+        <div className="space-y-3 rounded-2xl border border-[#E4E0D6] bg-white/80 p-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8A8A]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search order number or product"
+              className="w-full rounded-xl border border-[#E4E0D6] bg-[#FAF8F3] py-2 pl-9 pr-3 text-sm text-[#171717] outline-none focus:border-[#4E624C]"
+            />
           </div>
-        )}
-      </section>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              className="rounded-xl border border-[#E4E0D6] bg-[#FAF8F3] px-3 py-2 text-sm text-[#171717] outline-none focus:border-[#4E624C]"
+            >
+              <option value="all">All statuses</option>
+              <option value="unfulfilled">Unfulfilled</option>
+              <option value="fulfilled">Completed</option>
+              <option value="refunded">Refunded</option>
+            </select>
+            <select
+              value={sortKey}
+              onChange={(e) => setSortKey(e.target.value as SortKey)}
+              className="rounded-xl border border-[#E4E0D6] bg-[#FAF8F3] px-3 py-2 text-sm text-[#171717] outline-none focus:border-[#4E624C]"
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="amount-desc">Amount: high to low</option>
+              <option value="amount-asc">Amount: low to high</option>
+            </select>
+            <DateRangePicker
+              fromDate={fromDate}
+              toDate={toDate}
+              onChange={({ from, to }) => {
+                setFromDate(from)
+                setToDate(to)
+              }}
+            />
+          </div>
+          {hasFilters ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('')
+                setStatusFilter('all')
+                setSortKey('newest')
+                setFromDate('')
+                setToDate('')
+              }}
+              className="text-xs font-medium text-[#4E624C] hover:underline"
+            >
+              Clear filters
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {loading && rawOrders.length === 0 ? (
-        <p className="text-gray-600">Loading your orders...</p>
+        <div className="space-y-4 pt-2">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="flex items-center gap-4">
+              <AccountPulse className="h-14 w-14 shrink-0 rounded-lg" />
+              <div className="min-w-0 flex-1">
+                <AccountPulse className="h-4 w-40" />
+                <AccountPulse className="mt-2 h-3 w-56" />
+              </div>
+              <AccountPulse className="hidden h-4 w-16 sm:block" />
+            </div>
+          ))}
+        </div>
       ) : rawOrders.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-gray-600 mb-4">You haven&apos;t placed any orders yet.</p>
+        <div className="flex min-h-[340px] flex-col items-center justify-center px-4 text-center">
+          <p className="text-sm text-[#6B6B6B]">No order has been placed yet.</p>
           <Link
-            href="/"
-            className="inline-flex items-center px-6 py-3 bg-black text-white rounded-lg font-semibold hover:bg-gray-800 transition-colors"
+            href="/#products"
+            className="mt-5 inline-flex items-center rounded-md bg-[#111111] px-5 py-2.5 text-sm font-medium text-white hover:bg-black"
           >
-            Start Shopping
+            Browse products
           </Link>
+        </div>
+      ) : filteredOrders.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-[#D9D3C6] bg-white/60 px-6 py-12 text-center">
+          <p className="font-serif text-2xl text-[#171717]">No matching orders</p>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-[#6B6B6B]">
+            Try another search, status, or date range.
+          </p>
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto -mx-4 sm:mx-0">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-3 px-2 font-semibold text-gray-900">Order</th>
-                  <th className="text-left py-3 px-2 font-semibold text-gray-900">Date</th>
-                  <th className="text-left py-3 px-2 font-semibold text-gray-900">Status</th>
-                  <th className="text-left py-3 px-2 font-semibold text-gray-900">Delivery</th>
-                  <th className="text-left py-3 px-2 font-semibold text-gray-900">Total</th>
-                  <th className="text-center py-3 px-2 font-semibold text-gray-900">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedOrders.map((order) => {
-                  const refunded = isRefunded(order)
-                  const itemCount = order.items?.reduce((n, i) => n + (i.quantity || 0), 0) || 0
-                  return (
-                    <tr key={order.id} className="border-b border-gray-100">
-                      <td className="py-4 px-2 text-gray-900 font-medium">
-                        #{order.orderNumber?.replace(/^#/, '') || order.id}
-                      </td>
-                      <td className="py-4 px-2 text-gray-600">
-                        {formatDate(order.createdAt)}
-                      </td>
-                      <td className="py-4 px-2">
-                        <span
-                          className={
-                            refunded
-                              ? 'text-amber-700 font-medium'
-                              : order.status === 'FULFILLED' || order.status === 'fulfilled'
-                                ? 'text-green-700 font-medium'
-                                : 'text-gray-700'
-                          }
-                        >
-                          {refunded ? 'Refunded' : formatStatus(order.status)}
-                        </span>
-                      </td>
-                      <td className="py-4 px-2 text-gray-600">
-                        {order.deliveryStatus || (order.tracking?.length ? 'Tracking added' : '—')}
-                        {order.tracking?.length ? (
-                          <span className="block text-xs text-gray-500 mt-0.5">
-                            {order.tracking[0].number ?? order.tracking[0].company ?? ''}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="py-4 px-2 text-gray-700">
-                        {refunded ? (
-                          <span>
-                            <span className="line-through">
-                              ₹{order.totalAmount?.toFixed(2) ?? '0.00'}
-                            </span>{' '}
-                            <span className="text-green-600 font-medium">₹0.00</span>
-                            {' '}for {itemCount} item{itemCount !== 1 ? 's' : ''}
-                          </span>
-                        ) : (
-                          <span>
-                            ₹{order.totalAmount?.toFixed(2) ?? '0.00'} for {itemCount} item{itemCount !== 1 ? 's' : ''}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-4 px-2 text-center">
-                        <Link
-                          href={`/account/orders/${encodeURIComponent(order.id)}`}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 transition-colors"
-                        >
-                          <Eye className="w-4 h-4" />
-                          View
-                        </Link>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+          <div className="space-y-2">
+            {paginatedOrders.map((order) => {
+              const refunded = isRefunded(order)
+              const itemCount = order.items?.reduce((n, i) => n + (i.quantity || 0), 0) || 0
+              const preview = order.items?.[0]
+              return (
+                <Link
+                  key={order.id}
+                  href={`/account/orders/${encodeURIComponent(order.id)}`}
+                  className="group flex items-center gap-3 rounded-2xl border border-[#E4E0D6] bg-white px-3 py-2.5 transition-colors hover:border-[#4E624C]/40 hover:bg-[#FAF8F3]"
+                >
+                  <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-xl bg-[#F4F0E8]">
+                    {preview?.image ? (
+                      <Image src={preview.image} alt="" fill className="object-cover" sizes="48px" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-[#4E624C]">
+                        <Package className="h-4 w-4" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-semibold text-[#171717]">
+                        Order #{order.orderNumber?.replace(/^#/, '') || order.id}
+                      </p>
+                      <span className={`hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide sm:inline-flex ${statusClass(order)}`}>
+                        {refunded ? 'Refunded' : formatStatus(order.status)}
+                      </span>
+                    </div>
+                    <p className="truncate text-xs text-[#6B6B6B]">
+                      {formatDate(order.createdAt)} · {preview?.title || 'Fiberise order'}
+                      {itemCount > 1 ? ` +${itemCount - 1}` : ''}
+                    </p>
+                  </div>
+                  <div className="hidden shrink-0 items-center gap-3 sm:flex">
+                    <p className="text-sm font-medium text-[#171717]">
+                      {refunded ? (
+                        <span className="text-[#2F4A2E]">₹0</span>
+                      ) : (
+                        <>₹{order.totalAmount?.toFixed(0) ?? '0'}</>
+                      )}
+                    </p>
+                    <ArrowRight className="h-4 w-4 text-[#4E624C] transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </Link>
+              )
+            })}
           </div>
 
-          {totalPages > 1 && (
-            <div className="flex justify-center gap-2 mt-6">
+          <div className="flex items-center justify-between gap-2 pt-3">
+            <p className="text-xs text-[#8A8A8A]">
+              Page {page} of {totalPages}
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={!canPrev}
-                className="px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                className="rounded-full border border-[#E4E0D6] bg-white px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Previous
               </button>
-              <span className="px-4 py-2 text-sm text-gray-600">
-                Page {page} of {totalPages}
-              </span>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setPage(n)}
+                  className={`h-8 w-8 rounded-full text-sm font-medium ${
+                    n === page
+                      ? 'bg-[#4E624C] text-white'
+                      : 'border border-[#E4E0D6] bg-white text-[#4A4A4A] hover:bg-[#F4F0E8]'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={!canNext}
-                className="px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                className="rounded-full border border-[#E4E0D6] bg-white px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Next
               </button>
             </div>
-          )}
+          </div>
         </>
       )}
     </div>

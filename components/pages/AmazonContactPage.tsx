@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, FlaskConical, Headphones, Mail, MapPin, Package, Phone, User } from 'lucide-react'
 import { requestWhatsAppOtp } from '@/lib/whatsapp-login'
+import WhatsAppIcon from '@/components/WhatsAppIcon'
 
 const emptyForm = {
   name: '',
@@ -259,7 +260,7 @@ export default function AmazonContactPage() {
                       disabled={formData.phone.length !== 10 || otpBusy !== null || (otpSent && resendIn > 0)}
                       className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] text-sm font-semibold text-white hover:bg-[#1DA851] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      <WhatsAppIcon />
+                      <WhatsAppIcon className="h-5 w-5" size={20} />
                       {otpBusy === 'send' ? 'Sending OTP…' : otpSent ? 'Resend WhatsApp OTP' : 'Send OTP on WhatsApp'}
                     </button>
                   )}
@@ -457,13 +458,3 @@ export default function AmazonContactPage() {
   )
 }
 
-function WhatsAppIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-      <path
-        fill="currentColor"
-        d="M12.04 2C6.58 2 2.15 6.43 2.15 11.89c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.89-4.43 9.89-9.89C21.94 6.43 17.5 2 12.04 2Zm5.8 14.01c-.24.68-1.4 1.29-1.93 1.37-.49.07-1.1.1-1.77-.11-.41-.13-.93-.3-1.61-.59-2.83-1.22-4.67-4.08-4.81-4.27-.14-.19-1.15-1.53-1.15-2.92 0-1.39.73-2.07 1-2.35.24-.25.64-.36.85-.36h.61c.2 0 .46-.04.72.55.27.61.91 2.11.99 2.26.08.16.13.34.03.54-.1.2-.15.33-.3.51-.15.18-.31.4-.44.53-.15.15-.3.31-.13.6.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.18-.2.73-.85.93-1.14.2-.3.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.48.22.55.34.07.12.07.7-.17 1.38Z"
-      />
-    </svg>
-  )
-}

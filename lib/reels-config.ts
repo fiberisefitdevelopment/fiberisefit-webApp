@@ -1,7 +1,15 @@
+export type ReelCaptionPart = {
+  text: string
+  italic?: boolean
+  accent?: boolean
+}
+
 export type ReelMedia = {
   id: string
   videoUrl: string
   posterUrl: string
+  caption: ReelCaptionPart[]
+  underline?: boolean
 }
 
 const HIDDEN_REELS = new Set([3, 4, 5, 6, 7, 12])
@@ -46,10 +54,65 @@ const REEL_NUMBERS = Array.from({ length: SHOPIFY_REEL_VIDEOS.length }, (_, i) =
   (n) => !HIDDEN_REELS.has(n)
 )
 
+const REEL_CAPTIONS: Record<number, { caption: ReelCaptionPart[]; underline?: boolean }> = {
+  1: {
+    caption: [
+      { text: "I'm a " },
+      { text: 'nutritionist', italic: true, accent: true },
+      { text: ' and..' },
+    ],
+    underline: true,
+  },
+  2: {
+    caption: [
+      { text: 'Another product to manage your ' },
+      { text: 'weight?', italic: true, accent: true },
+    ],
+  },
+  8: {
+    caption: [
+      { text: 'Weight management ' },
+      { text: 'is a scam.', italic: true, accent: true },
+    ],
+  },
+  9: {
+    caption: [
+      { text: 'Cheat code', italic: true, accent: true },
+      { text: ' for weight management?' },
+    ],
+  },
+  10: {
+    caption: [
+      { text: 'I actually feel ' },
+      { text: 'in control', italic: true, accent: true },
+    ],
+  },
+  11: {
+    caption: [
+      { text: 'Cravings just got ' },
+      { text: 'quieter', italic: true, accent: true },
+    ],
+  },
+  13: {
+    caption: [
+      { text: 'This is my ' },
+      { text: '90-day shift', italic: true, accent: true },
+    ],
+  },
+  14: {
+    caption: [
+      { text: 'Finally something that ' },
+      { text: 'fits my day', italic: true, accent: true },
+    ],
+  },
+}
+
 export function buildHomepageReels(): ReelMedia[] {
   return REEL_NUMBERS.map((n) => ({
     id: `reel-${n}`,
     videoUrl: SHOPIFY_REEL_VIDEOS[n - 1],
     posterUrl: SHOPIFY_REEL_POSTERS[n - 1],
+    caption: REEL_CAPTIONS[n]?.caption ?? [{ text: 'Real stories' }],
+    underline: REEL_CAPTIONS[n]?.underline,
   }))
 }

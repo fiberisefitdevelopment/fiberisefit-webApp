@@ -3,12 +3,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Check, Loader2, ShoppingCart, Star, Zap } from 'lucide-react'
+import { Check, Loader2, ShoppingCart, Star } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
+import WishlistButton from '@/components/wishlist/WishlistButton'
 import { useCampaignStore } from '@/store/campaignStore'
 import { trackInitiateCheckout } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
-import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
+import { launchGokwikCheckout } from '@/lib/gokwik'
+// WhatsApp OTP before Buy Now is off — GoKwik checkout handles login.
+// import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
 import type { StorefrontProduct } from '@/lib/shopify/fetch-products'
 
 interface CardConfig {
@@ -25,6 +28,7 @@ interface CardConfig {
   ratingScore: number
   wrapperClass: string
   priceColorClass?: string
+  features: [string, string]
 }
 
 function cardOrderClass(title: string): string {
@@ -55,9 +59,6 @@ function isElite(title: string): boolean {
   return title.toLowerCase().includes('elite')
 }
 
-const TRANSFORMATION_PACK_CATALOG_IMAGE =
-  'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Fyber_Craving_Control_Product_Set.png?v=1795161264'
-
 type CatalogThumb = { src: string } | { mobile: string; desktop: string }
 
 function catalogThumbnail(product: StorefrontProduct): CatalogThumb {
@@ -73,13 +74,19 @@ function catalogThumbnail(product: StorefrontProduct): CatalogThumb {
       desktop: '/catalog/elite-pack-desktop.webp',
     }
   }
-  if (isTransformation(product.title)) return { src: TRANSFORMATION_PACK_CATALOG_IMAGE }
+  if (isTransformation(product.title)) {
+    return {
+      mobile: '/catalog/transformation-pack-mobile.webp',
+      desktop: '/catalog/transformation-pack-desktop.webp',
+    }
+  }
   return { src: product.image || '/placeholder-product.png' }
 }
 
 function CatalogCardImage({ product }: { product: StorefrontProduct }) {
   const thumb = catalogThumbnail(product)
-  const imgClass = 'object-cover group-hover:scale-105 transition-transform duration-500'
+  const imgClass =
+    'object-contain object-center p-1 group-hover:scale-[1.03] transition-transform duration-500'
   if ('mobile' in thumb) {
     return (
       <>
@@ -88,6 +95,7 @@ function CatalogCardImage({ product }: { product: StorefrontProduct }) {
           alt={product.title}
           fill
           loading="lazy"
+          quality={90}
           sizes="78vw"
           className={`md:hidden ${imgClass}`}
         />
@@ -96,6 +104,7 @@ function CatalogCardImage({ product }: { product: StorefrontProduct }) {
           alt=""
           fill
           loading="lazy"
+          quality={90}
           sizes="(max-width: 1200px) 320px, 340px"
           className={`hidden md:block ${imgClass}`}
         />
@@ -108,6 +117,7 @@ function CatalogCardImage({ product }: { product: StorefrontProduct }) {
       alt={product.title}
       fill
       loading="lazy"
+      quality={90}
       sizes="(max-width: 768px) 78vw, (max-width: 1200px) 320px, 340px"
       className={imgClass}
     />
@@ -130,9 +140,9 @@ function getCardConfig(title: string): CardConfig {
       comparePrice: 8999,
       rating: '4.8',
       ratingScore: 4.8,
-      wrapperClass:
-        'border border-[#7a4450]/30 bg-[#faf8f5] hover:border-[#7a4450] hover:shadow-[0_10px_28px_rgba(78,42,51,0.18)]',
+      wrapperClass: 'border border-black/[0.06] bg-white hover:shadow-[0_18px_40px_rgba(18,34,50,0.08)]',
       priceColorClass: 'text-gray-900 font-normal',
+      features: ['Supports appetite control', 'Best for long-term results'],
     }
   }
 
@@ -149,9 +159,9 @@ function getCardConfig(title: string): CardConfig {
       comparePrice: 7999,
       rating: '4.8',
       ratingScore: 4.8,
-      wrapperClass:
-        'border border-[#e2dcd5] bg-[#faf8f5] hover:border-[#b7aea3] hover:shadow-[0_10px_28px_rgba(120,110,100,0.16)]',
+      wrapperClass: 'border border-black/[0.06] bg-white hover:shadow-[0_18px_40px_rgba(18,34,50,0.08)]',
       priceColorClass: 'text-gray-900 font-normal',
+      features: ['Supports appetite control', 'Includes Free Lyte Band'],
     }
   }
 
@@ -168,8 +178,9 @@ function getCardConfig(title: string): CardConfig {
     rating: '4.9',
     ratingScore: 4.9,
     wrapperClass:
-      'border-2 border-[#d9a84e] bg-[#faf8f5] shadow-[0_0_20px_rgba(217,168,78,0.15)] hover:border-[#c4922a] hover:shadow-[0_10px_32px_rgba(217,168,78,0.34)]',
+      'border border-[#e4c56a] bg-white shadow-[0_12px_36px_rgba(184,134,11,0.10)] hover:shadow-[0_18px_44px_rgba(184,134,11,0.16)]',
     priceColorClass: 'text-[#a67517] font-normal drop-shadow-sm',
+    features: ['Supports appetite control', 'Promotes healthy digestion'],
   }
 }
 
@@ -230,60 +241,88 @@ function ProductCard({
       : cfg.comparePrice
   const isAvailable = product.available
 
+  const discountPct =
+    comparePrice > displayPrice ? Math.round(((comparePrice - displayPrice) / comparePrice) * 100) : 0
+  const isPopular = cfg.badgeText === 'MOST POPULAR'
+
   return (
     <article
       aria-hidden={ariaHidden || undefined}
       {...(typeof copy === 'number' ? { 'data-copy': copy, 'data-index': index } : {})}
-      className={`relative flex flex-col rounded-2xl overflow-hidden transition-[border-color,box-shadow] duration-300 ease-out ${cfg.wrapperClass} ${className}`}
+      className={`relative flex flex-col rounded-[28px] overflow-visible transition-shadow duration-300 ease-out ${cfg.wrapperClass} ${className}`}
     >
-      <Link
-        href={`/products/${product.slug}`}
-        tabIndex={ariaHidden ? -1 : undefined}
-        className="block text-center py-2 px-3 text-[13px] md:text-sm font-bold tracking-wide"
-        style={{ background: cfg.badgeBg, color: cfg.badgeTextColor }}
-      >
-        {cfg.title}
-      </Link>
-
-      <div className="px-5 pt-2.5 text-center">
-        <p className="text-sm text-gray-500">{cfg.subtitle}</p>
-        <div className="mt-1.5 flex items-center justify-center gap-1.5">
-          <StarRow score={cfg.ratingScore} />
-          <span className="text-[13px] font-semibold text-gray-800">{cfg.rating}/5</span>
-        </div>
-      </div>
+      {isPopular ? (
+        <span className="absolute -top-3 left-1/2 z-20 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-[#122232] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#f0cf82] shadow-md">
+          ★ Most popular
+        </span>
+      ) : null}
 
       <Link
         href={`/products/${product.slug}`}
-        className="block px-5 mt-2.5"
+        className="relative mx-2.5 mt-2.5 block overflow-hidden rounded-[22px] bg-[#F2F0EB]"
         tabIndex={ariaHidden ? -1 : undefined}
       >
-        <div className="relative w-full aspect-[5/4] overflow-hidden rounded-[11%] group">
+        <div className="relative aspect-square w-full overflow-hidden rounded-[22px] group">
           <CatalogCardImage product={product} />
-          <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-gray-800 shadow-sm">
+          {isUltimate(product.title) ? (
+            <span className="pointer-events-none absolute left-0 top-5 z-20 inline-flex items-center rounded-r-full bg-black py-[7px] pl-3 pr-3.5 text-[11px] font-semibold tracking-wide text-white shadow-[4px_8px_16px_rgba(0,0,0,0.16)] after:absolute after:left-0 after:top-full after:content-[''] after:border-r-[7px] after:border-t-[7px] after:border-r-transparent after:border-t-neutral-800">
+              Free LYTE BAND
+            </span>
+          ) : null}
+          <WishlistButton
+            item={{
+              handle: product.slug,
+              title: product.title,
+              price: product.price,
+              compareAtPrice: product.comparePrice || undefined,
+              image: product.image,
+              productId: product.productId,
+              variantId: product.id,
+            }}
+            className="absolute right-2.5 top-2.5 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#C45C5C] shadow-[0_4px_14px_rgba(18,34,50,0.22)] ring-1 ring-[#122232]/15"
+          />
+          <span className="pointer-events-none absolute bottom-2.5 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#122232] px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white shadow-[0_4px_12px_rgba(18,34,50,0.25)]">
             {cfg.bottomTextSmall}
           </span>
         </div>
       </Link>
 
-      <div className="px-5 pb-4 mt-2 flex flex-col flex-grow text-center">
-        <div className="flex flex-col items-center">
-          <span className={`text-[32px] leading-none ${cfg.priceColorClass || 'font-normal text-gray-900'}`}>
-            ₹{displayPrice}
-            {comparePrice > displayPrice && (
-              <sup className="ml-0.5 text-[11px] leading-none font-bold text-red-500 align-super tracking-normal drop-shadow-none">
-                {Math.round(((comparePrice - displayPrice) / comparePrice) * 100)}%
-              </sup>
-            )}
+      <div className="flex flex-1 flex-col px-5 pb-5 pt-4 text-left">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#122232]/40">
+          Weight management
+        </p>
+        <Link
+          href={`/products/${product.slug}`}
+          tabIndex={ariaHidden ? -1 : undefined}
+          className="mt-1 text-[1.35rem] font-semibold leading-tight text-[#122232]"
+        >
+          {cfg.title}
+        </Link>
+        <p className="mt-1 text-sm text-[#122232]/55">{cfg.subtitle}</p>
+        <div className="mt-2 flex items-center gap-1.5">
+          <StarRow score={cfg.ratingScore} />
+          <span className="text-[13px] font-medium text-[#122232]">
+            {cfg.rating}/5
           </span>
-          {comparePrice > displayPrice && (
-            <span className="mt-1 text-sm text-gray-400 line-through font-light">
-              ₹{comparePrice}
-            </span>
-          )}
         </div>
 
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-end gap-2.5">
+          <span className="text-[1.85rem] leading-none font-semibold text-[#122232]">
+            ₹{displayPrice.toLocaleString('en-IN')}
+          </span>
+          {comparePrice > displayPrice ? (
+            <>
+              <span className="mb-0.5 text-sm text-[#122232]/35 line-through">
+                ₹{comparePrice.toLocaleString('en-IN')}
+              </span>
+              <span className="mb-0.5 rounded-full bg-[#122232] px-2 py-0.5 text-[11px] font-semibold text-white">
+                {discountPct}% OFF
+              </span>
+            </>
+          ) : null}
+        </div>
+
+        <div className="mt-4 flex items-center gap-2">
           <button
             type="button"
             aria-label={
@@ -301,41 +340,34 @@ function ProductCard({
               onAddToCart(product, comparePrice)
             }}
             disabled={!isAvailable}
-            className={`flex h-11 w-12 shrink-0 items-center justify-center rounded-[10px] transition-colors active:scale-95 ${
+            className={`flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full border text-[13px] font-semibold tracking-wide transition-colors active:scale-[0.99] ${
               !isAvailable
-                ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
                 : inCart
-                  ? 'bg-[#1b2744] text-white hover:bg-[#243256]'
-                  : 'bg-[#f0c44a] text-[#1a1a1a] hover:bg-[#e4b63a]'
+                  ? 'border-[#122232] bg-[#122232] text-white'
+                  : isPopular
+                    ? 'border-[#c9a227] bg-white text-[#122232] hover:bg-[#c9a227]/10'
+                    : 'border-[#122232] bg-white text-[#122232] hover:bg-[#122232]/5'
             }`}
           >
-            {inCart ? (
-              <Check className="h-[18px] w-[18px]" strokeWidth={2.75} />
-            ) : (
-              <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={2.25} />
-            )}
+            {inCart ? <Check className="h-4 w-4" strokeWidth={2.75} /> : <ShoppingCart className="h-4 w-4" strokeWidth={2.25} />}
+            {inCart ? 'Added' : 'Add to Cart'}
           </button>
           <button
             type="button"
             onClick={() => onBuyNow(product)}
             disabled={!isAvailable || buyingId === product.id}
             tabIndex={ariaHidden ? -1 : undefined}
-            className={`flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] text-[15px] font-semibold tracking-wide transition-colors active:scale-[0.99] ${
+            className={`flex h-11 flex-1 items-center justify-center gap-1 rounded-full text-[13px] font-semibold tracking-wide transition-colors active:scale-[0.99] ${
               isAvailable
-                ? 'bg-[#1b2744] text-white hover:bg-[#243256]'
+                ? 'bg-[#122232] text-white hover:bg-[#1b2f44]'
                 : 'bg-gray-200 text-gray-400 cursor-not-allowed'
             }`}
           >
             {buyingId === product.id ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Buy Now
-              </>
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : isAvailable ? (
-              <>
-                <Zap className="h-4 w-4 fill-current" strokeWidth={2} />
-                Buy Now
-              </>
+              'Buy Now'
             ) : (
               'Out of stock'
             )}
@@ -491,7 +523,7 @@ function MobileLoopCarousel({
         role="region"
         aria-roledescription="carousel"
         aria-label="Product packs"
-        className="flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-hide overscroll-x-contain pb-1 px-[9%]"
+        className="flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-hide overscroll-x-contain pt-3 pb-1 px-[9%]"
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
         {[0, 1, 2].flatMap((copy) =>
@@ -535,7 +567,7 @@ export default function FeaturedProductsGrid({ products }: FeaturedProductsGridP
   const openCart = useCartStore((state) => state.openCart)
   const cartItems = useCartStore((state) => state.items)
   const activeCampaign = useCampaignStore((state) => state.activeCampaign)
-  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
+  // const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
   const [buyingId, setBuyingId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -551,48 +583,46 @@ export default function FeaturedProductsGrid({ products }: FeaturedProductsGridP
       Date.now() < new Date(activeCampaign.expiresAt).getTime() &&
       activeCampaign.applicableProducts.includes(product.slug)
 
-    void requireVerifiedPhone({
-      orderLabel: product.title,
-      orderTotal: product.price,
-      onVerified: async (token, phoneDigits) => {
-        setBuyingId(product.id)
-        try {
-          const response = await fetch('/api/checkout/create', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: JSON.stringify({
-              items: [{ id: product.id, quantity: 1 }],
-              ...(campaignApplies ? { campaignSlug: activeCampaign.slug } : {}),
-              ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
-              ...openAiCheckoutFields(),
-            }),
-          })
-          const data = await response.json().catch(() => ({}))
-          if (!response.ok || !data.checkoutUrl) {
-            throw new Error(data.error || 'Failed to start checkout')
-          }
-
-          trackInitiateCheckout(
-            [
-              {
-                contentName: product.title,
-                contentIds: [product.id],
-                value: product.price,
-                quantity: 1,
-              },
-            ],
-            product.price
-          )
-          window.location.href = data.checkoutUrl
-        } catch (error) {
-          setBuyingId(null)
-          throw error
+    // WhatsApp login skipped — GoKwik checkout collects the phone.
+    void (async () => {
+      setBuyingId(product.id)
+      try {
+        const response = await fetch('/api/checkout/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: [{ id: product.id, quantity: 1 }],
+            ...(campaignApplies ? { campaignSlug: activeCampaign.slug } : {}),
+            ...openAiCheckoutFields(),
+          }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || (!data.checkoutUrl && !data.cartId)) {
+          throw new Error(data.error || 'Failed to start checkout')
         }
-      },
-    })
+
+        trackInitiateCheckout(
+          [
+            {
+              contentName: product.title,
+              contentIds: [product.id],
+              value: product.price,
+              quantity: 1,
+            },
+          ],
+          product.price
+        )
+        await launchGokwikCheckout({
+          cartId: data.cartId,
+          checkoutUrl: data.checkoutUrl,
+        })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Failed to start checkout'
+        alert(message)
+      } finally {
+        setBuyingId(null)
+      }
+    })()
   }
 
   const onAddToCart = (product: StorefrontProduct, comparePrice: number) => {
@@ -612,7 +642,7 @@ export default function FeaturedProductsGrid({ products }: FeaturedProductsGridP
 
   return (
     <>
-      {checkoutOtpModal}
+      {/* {checkoutOtpModal} */}
       <MobileLoopCarousel
         products={products}
         buyingId={buyingId}
@@ -621,7 +651,7 @@ export default function FeaturedProductsGrid({ products }: FeaturedProductsGridP
         onBuyNow={buyNow}
         onOpenCart={openCart}
       />
-      <div className="hidden md:flex md:flex-row gap-8 md:gap-10 lg:gap-12 justify-center items-stretch flex-wrap">
+      <div className="hidden md:grid md:grid-cols-3 gap-4 lg:gap-5 max-w-6xl mx-auto items-stretch pt-2">
         {products.map((product) => (
           <ProductCard
             key={product.id}
@@ -631,7 +661,7 @@ export default function FeaturedProductsGrid({ products }: FeaturedProductsGridP
             onAddToCart={onAddToCart}
             onBuyNow={buyNow}
             onOpenCart={openCart}
-            className={`w-[88%] max-w-[340px] mx-auto md:mx-0 md:w-[320px] lg:w-[340px] ${cardOrderClass(product.title)}`}
+            className={cardOrderClass(product.title)}
           />
         ))}
       </div>

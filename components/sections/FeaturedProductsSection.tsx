@@ -14,16 +14,17 @@ export default async function FeaturedProductsSection(props: FeaturedProductsSec
   }
 
   return (
-    <section id="products" className="bg-[#f5f0eb] pt-8 pb-4 md:pt-12 md:pb-4">
+    <section id="products" className="bg-white pt-6 pb-8 md:pt-8 md:pb-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-10 md:mb-14">
-          <h1 className="text-xs md:text-sm font-bold tracking-[0.25em] uppercase text-[#845a11] mb-3">
+        <div className="text-center mb-5 md:mb-6">
+          <p className="text-[11px] md:text-xs font-semibold tracking-[0.28em] uppercase text-[#1a1a1a]/45 mb-2">
             Science-Backed Natural Weight Management Supplement
-          </h1>
-          <h2 className="text-2xl md:text-3xl text-gray-900 font-normal leading-snug mb-2">
-            Control Appetite. Refine Weight
+          </p>
+          <h2 className="mb-1.5 text-[1.85rem] font-semibold leading-[1.15] text-[#122232] md:text-4xl">
+            <span className="block">Control Appetite.</span>
+            <span className="block font-serif italic font-medium text-[#b8860b]">Refine Weight</span>
           </h2>
-          <p className="text-base md:text-lg text-gray-600 font-normal">
+          <p className="text-sm md:text-base text-[#122232]/55 font-normal">
             A science-driven approach to feeling full, lighter, and in control.
           </p>
         </div>

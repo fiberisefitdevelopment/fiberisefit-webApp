@@ -34,6 +34,7 @@
     --input: 0 0% 89.8%;
     --ring: 0 0% 3.9%;
     --radius: 0.5rem;
+    --mobile-bottom-nav-h: 0px;
   }
 }
 
@@ -43,10 +44,17 @@
   margin: 0;
 }
 
-html,
+html {
+  max-width: 100%;
+  overflow-x: clip;
+  overflow-y: auto;
+  font-family: var(--font-montserrat), system-ui, sans-serif;
+}
+
 body {
-  max-width: 100vw;
-  overflow-x: hidden;
+  max-width: 100%;
+  overflow-x: clip;
+  overflow-y: visible;
   font-family: var(--font-montserrat), system-ui, sans-serif;
 }
 
@@ -211,6 +219,21 @@ img {
   }
 }
 
+@keyframes combo-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-combo-pop {
+  animation: combo-pop 0.55s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
 @keyframes fade-in-up {
   from {
     opacity: 0;
@@ -280,6 +303,70 @@ img {
 
 .animate-menu-item {
   animation: menu-item-down 0.45s ease-out both;
+}
+
+@keyframes search-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes search-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(28%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes search-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-search-backdrop {
+  animation: search-backdrop-in 0.28s ease-out both;
+}
+
+.animate-search-sheet {
+  animation: search-sheet-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-search-item {
+  animation: search-item-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (min-width: 1024px) {
+  @keyframes search-sheet-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -12px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-search-backdrop,
+  .animate-search-sheet,
+  .animate-search-item {
+    animation: none;
+  }
 }
 
 .animate-fade-in-up {
@@ -358,9 +445,27 @@ img {
   animation: hero-slide-in 0.7s ease-in-out;
 }
 
+@keyframes hero-story-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-story-progress {
+  transform-origin: left center;
+  animation: hero-story-progress 6s linear forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hero-slide-in {
+  .hero-slide-in,
+  .hero-story-progress {
     animation: none;
+  }
+  .hero-story-progress {
+    transform: scaleX(1);
   }
 }
 
@@ -405,7 +510,51 @@ img {
   }
 }
 
-/* Lift AiSensy / GetButton WhatsApp widget above the mobile sticky Buy Now bar */
+/* Lock page scroll only while the GoKwik checkout overlay is actually open */
+html.gokwik-open,
+html.gokwik-open body {
+  overflow: hidden !important;
+}
+
+html.gokwik-open header,
+html.gokwik-open [data-mobile-bottom-nav],
+html.gokwik-open [data-site-sticky-cta],
+html.gokwik-open iframe[src*='aisensy'],
+html.gokwik-open [id*='aisensy'],
+html.gokwik-open [class*='aisensy'],
+html.gokwik-open .gb-widget {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html.gokwik-open iframe[src*='gokwik'],
+html.gokwik-open [id*='gokwik'],
+html.gokwik-open [class*='gokwik'] {
+  z-index: 2147483000 !important;
+}
+
+@keyframes wa-slide-in-right {
+  from {
+    transform: translate3d(calc(100% + 28px), 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Park the widget at its final bottom, then slide in from the right — never animate bottom. */
+.gb-widget,
+[id^='gb-widget'],
+[class*='gb-widget'],
+[id*='aisensy'],
+[class*='aisensy'],
+iframe[title*='WhatsApp' i],
+iframe[src*='whatsapp' i] {
+  animation: wa-slide-in-right 0.55s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  transition-property: transform, opacity !important;
+  transition-duration: 0.55s !important;
+}
+
 @media (max-width: 767px) {
   html.has-mobile-sticky-cta .gb-widget,
   html.has-mobile-sticky-cta [id^="gb-widget"],
@@ -414,7 +563,7 @@ img {
   html.has-mobile-sticky-cta [class*="aisensy"],
   html.has-mobile-sticky-cta iframe[title*="WhatsApp" i],
   html.has-mobile-sticky-cta iframe[src*="whatsapp" i] {
-    bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 

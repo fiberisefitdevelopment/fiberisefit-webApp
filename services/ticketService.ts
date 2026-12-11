@@ -29,6 +29,7 @@ export interface TicketInput {
   name: string
   phone: string
   orderId?: string
+  issueType: string
   description: string
   imageFile?: File | null
 }
@@ -98,6 +99,7 @@ export async function createSupportTicket(input: TicketInput): Promise<TicketRes
       name: input.name.trim(),
       phone: input.phone.trim(),
       orderId: input.orderId?.trim() || null,
+      issueType: input.issueType.trim(),
       description: input.description.trim(),
       imageUrl,
     }),

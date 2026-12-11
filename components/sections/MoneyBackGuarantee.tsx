@@ -35,41 +35,78 @@ function GuaranteeIcon({ src }: { src: string }) {
   )
 }
 
-export default function MoneyBackGuarantee() {
+type MoneyBackGuaranteeProps = {
+  compact?: boolean
+  variant?: 'steps' | 'solid'
+}
+
+export default function MoneyBackGuarantee({
+  compact = false,
+  variant = 'steps',
+}: MoneyBackGuaranteeProps) {
+  if (variant === 'solid') {
+    return (
+      <section
+        className="flex w-full items-center justify-center bg-[#187254] px-6 py-14 text-center sm:px-10 sm:py-16 lg:py-[4.5rem]"
+        aria-label="100% money-back guarantee"
+      >
+        <div className="mx-auto max-w-3xl">
+          <h2 className="text-[1.85rem] font-bold leading-[1.15] tracking-tight text-white sm:text-4xl md:text-5xl lg:text-[3.35rem]">
+            100% Money Back
+            <br />
+            Guaranteed
+          </h2>
+          <p className="mt-6 text-sm font-normal text-white/90 sm:mt-8 sm:text-base md:text-lg">
+            If you don&apos;t feel the difference
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-white/90 sm:text-base md:text-lg">
+            Just mail us within 7 days of delivery on{' '}
+            <a
+              href="mailto:support@fiberisefit.com"
+              className="font-medium text-white underline decoration-white/70 underline-offset-4 hover:decoration-white"
+            >
+              support@fiberisefit.com
+            </a>
+          </p>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <section
-      className="w-full bg-[#f4f1e8] px-4 py-8 sm:px-6 sm:py-10 lg:px-8"
+      className={`w-full bg-[#f4f1e8] px-4 py-8 sm:px-6 sm:py-10 ${compact ? 'lg:px-5 lg:py-5' : 'lg:px-8'}`}
       aria-label="100% money-back guarantee"
     >
-      <h2 className="text-center text-lg font-bold uppercase tracking-[0.12em] text-[#187254] sm:text-xl md:text-2xl lg:text-3xl">
+      <h2 className={`text-center font-bold uppercase tracking-[0.12em] text-[#187254] ${compact ? 'text-base sm:text-lg lg:text-lg' : 'text-lg sm:text-xl md:text-2xl lg:text-3xl'}`}>
         100% Money-Back Guarantee
       </h2>
-      <div className="mx-auto mt-8 grid w-full max-w-7xl grid-cols-[1fr_auto_1fr_auto_1fr] grid-rows-[auto_3.75rem_auto] items-center justify-items-center gap-x-2 gap-y-3 sm:grid-rows-[auto_4.5rem_auto] sm:gap-x-4 sm:gap-y-4 md:grid-rows-[auto_5.5rem_auto] md:gap-x-8 lg:mt-10 lg:grid-rows-[auto_6.5rem_auto] lg:gap-x-12">
+      <div className={`mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto_1fr_auto_1fr] items-center justify-items-center ${compact ? 'mt-4 grid-rows-[auto_2.75rem_auto] gap-x-2 gap-y-2 sm:grid-rows-[auto_3rem_auto] lg:mt-3 lg:grid-rows-[auto_2.75rem_auto] lg:gap-x-3 lg:gap-y-1.5' : 'mt-8 grid-rows-[auto_3.75rem_auto] gap-x-2 gap-y-3 sm:grid-rows-[auto_4.5rem_auto] sm:gap-x-4 sm:gap-y-4 md:grid-rows-[auto_5.5rem_auto] md:gap-x-8 lg:mt-10 lg:grid-rows-[auto_6.5rem_auto] lg:gap-x-12'}`}>
         {STEPS.map((step, index) => {
           const column = index * 2 + 1
           return (
             <div key={step.title} className="contents">
               <p
-                className="flex h-8 w-full max-w-xs items-end justify-center px-1 text-center text-[10px] font-semibold uppercase leading-tight tracking-[0.12em] text-[#187254] sm:h-9 sm:text-xs md:text-sm"
+                className={`flex w-full max-w-xs items-end justify-center px-1 text-center font-semibold uppercase leading-tight tracking-[0.12em] text-[#187254] ${compact ? 'h-7 text-[10px] sm:h-8 sm:text-[11px] lg:h-auto lg:text-xs' : 'h-8 text-[10px] sm:h-9 sm:text-xs md:text-sm'}`}
                 style={{ gridColumn: column, gridRow: 1 }}
               >
                 {step.title}
               </p>
               <div
-                className="flex h-full w-11 items-center justify-center sm:w-14 md:w-16"
+                className={`flex h-full items-center justify-center ${compact ? 'w-9 sm:w-10' : 'w-11 sm:w-14 md:w-16'}`}
                 style={{ gridColumn: column, gridRow: 2 }}
               >
                 <GuaranteeIcon src={step.icon} />
               </div>
               <p
-                className="flex min-h-[3.5rem] w-full max-w-xs items-start justify-center px-2 text-center text-[11px] leading-snug text-[#187254] sm:min-h-[4rem] sm:text-sm md:max-w-sm md:text-base"
+                className={`flex w-full max-w-xs items-start justify-center px-2 text-center leading-snug text-[#187254] ${compact ? 'min-h-0 text-[11px] sm:text-xs lg:text-[13px] lg:leading-snug' : 'min-h-[3.5rem] text-[11px] sm:min-h-[4rem] sm:text-sm md:max-w-sm md:text-base'}`}
                 style={{ gridColumn: column, gridRow: 3 }}
               >
                 {step.body}
               </p>
               {index < STEPS.length - 1 ? (
                 <span
-                  className="flex h-full items-center text-lg font-light leading-none text-[#187254] sm:text-2xl md:text-4xl"
+                  className={`flex h-full items-center font-light leading-none text-[#187254] ${compact ? 'text-base sm:text-lg lg:text-xl' : 'text-lg sm:text-2xl md:text-4xl'}`}
                   style={{ gridColumn: column + 1, gridRow: 2 }}
                   aria-hidden
                 >
@@ -80,7 +117,7 @@ export default function MoneyBackGuarantee() {
           )
         })}
       </div>
-      <p className="mt-8 text-center text-[10px] text-gray-500 sm:text-xs">
+      <p className={`text-center text-[10px] text-gray-500 sm:text-xs ${compact ? 'mt-4 lg:mt-3' : 'mt-8'}`}>
         *Email us at{' '}
         <a href="mailto:support@fiberisefit.com" className="underline underline-offset-2">
           support@fiberisefit.com

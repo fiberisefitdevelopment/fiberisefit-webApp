@@ -1,32 +1,40 @@
-'use client'
-
-import Image from 'next/image'
-
 export default function RitualSection() {
   return (
-    <section className="w-full relative bg-[#f6f2ec] overflow-hidden">
-      {/* Mobile view */}
-      <div className="relative w-full h-[95vh] md:hidden">
-        <Image
-          src="/Frame_626636.webp"
-          alt="Ritual - Simple ritual. Powerful change."
-          fill
-          className="object-cover object-center"
-          sizes="100vw"
-          loading="lazy"
+    <section
+      className="relative -mt-px w-full bg-[#F7F4EE] md:-mt-20 lg:-mt-24"
+      aria-labelledby="ritual-heading"
+    >
+      <h2 id="ritual-heading" className="sr-only">
+        How to use FYBER
+      </h2>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 z-[1] hidden h-28 bg-gradient-to-b from-[#F6F3EC] to-transparent md:block lg:h-36"
+      />
+      <picture>
+        <source
+          media="(max-width: 767px)"
+          srcSet="/banners/how-to-use-fyber-mobile.jpg"
+          width={768}
+          height={1024}
         />
-      </div>
-      {/* Desktop view */}
-      <div className="relative w-full min-h-[70vh] hidden md:block">
-        <Image
-          src="/Group_64939.webp"
-          alt="Ritual - Simple ritual. Powerful change."
-          fill
-          className="object-cover object-center"
-          sizes="100vw"
-          loading="lazy"
+        <source
+          media="(min-width: 768px)"
+          srcSet="/banners/how-to-use-fyber-desktop.jpg"
+          width={1024}
+          height={576}
         />
-      </div>
+        <img
+          src="/banners/how-to-use-fyber-desktop.jpg"
+          alt="How to use FYBER: add one sachet, mix in a glass of water about 200 ml, and take it once a day."
+          width={1024}
+          height={576}
+          sizes="100vw"
+          className="relative z-0 mx-auto block h-auto w-full object-contain object-center"
+          decoding="async"
+          draggable={false}
+        />
+      </picture>
     </section>
   )
 }

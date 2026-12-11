@@ -63,6 +63,12 @@ export function trackViewContent(item: PixelProduct) {
   trackOpenAiFromProduct('contents_viewed', item)
 }
 
+export function trackAddToWishlist(item: PixelProduct) {
+  const payload = productPayload(item)
+  if (!payload.content_ids.length) return
+  trackMetaEvent('AddToWishlist', payload)
+}
+
 export function trackAddToCart(item: PixelProduct) {
   const payload = productPayload(item)
   if (!payload.content_ids.length) return

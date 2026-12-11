@@ -10,13 +10,11 @@ import type { Metadata } from 'next'
 // Below-fold sections — dynamically imported to reduce initial JS bundle
 const ReelsSection = dynamic(() => import('@/components/sections/ReelsSection'))
 const PressMarqueeSection = dynamic(() => import('@/components/sections/PressMarqueeSection'))
-const MeditationImageSection = dynamic(() => import('@/components/sections/MeditationImageSection'))
 const VideoSection = dynamic(() => import('@/components/sections/VideoSection'))
 const ImageTextSection = dynamic(() => import('@/components/sections/ImageTextSection'))
 const JourneySection = dynamic(() => import('@/components/sections/JourneySection'))
 const RitualSection = dynamic(() => import('@/components/sections/RitualSection'))
 const EnergyResetSection = dynamic(() => import('@/components/sections/EnergyResetSection'))
-const EmpoweringSection = dynamic(() => import('@/components/sections/EmpoweringSection'))
 const FullWidthVideoSection = dynamic(() => import('@/components/sections/FullWidthVideoSection'))
 
 export const metadata: Metadata = {
@@ -40,16 +38,16 @@ export default async function Home() {
       <link
         rel="preload"
         as="image"
-        href="https://cdn.shopify.com/s/files/1/0959/3680/7187/files/transformation-pack-mobile.webp?v=1795156864"
-        type="image/webp"
+        href="https://cdn.shopify.com/s/files/1/0959/3680/7187/files/iPhone_18_Pro_Max_-_3.png?v=1796995412"
+        type="image/png"
         media="(max-width: 767px)"
         fetchPriority="high"
       />
       <link
         rel="preload"
         as="image"
-        href="https://cdn.shopify.com/s/files/1/0959/3680/7187/files/transformation-pack-desktop.webp?v=1795156864"
-        type="image/webp"
+        href="https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Frame_8_1.png?v=1796995412"
+        type="image/png"
         media="(min-width: 768px)"
         fetchPriority="high"
       />
@@ -65,13 +63,11 @@ export default async function Home() {
       <FeaturedProductsSection products={featured} />
       <PressMarqueeSection />
       <ReelsSection />
-      <MeditationImageSection />
       <VideoSection />
       <ImageTextSection />
       <JourneySection />
       <RitualSection />
       <EnergyResetSection />
-      <EmpoweringSection />
       <FullWidthVideoSection />
       <FAQSection />
     </div>

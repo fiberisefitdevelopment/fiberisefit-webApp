@@ -13,10 +13,10 @@ export default function HeroSlideImage({ slide, isPriority }: HeroSlideImageProp
       <img
         src={slide.desktopImage}
         alt={slide.alt}
-        width={1200}
-        height={1500}
-        className="h-full w-full object-cover object-top md:object-center"
-        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        width={1024}
+        height={458}
+        className="h-full w-full object-contain object-top md:object-cover md:object-center"
+        style={{ width: '100%', height: '100%' }}
         loading="eager"
         fetchPriority={isPriority ? 'high' : 'low'}
         decoding={isPriority ? 'sync' : 'async'}

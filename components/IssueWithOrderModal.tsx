@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { X, Upload, ImageIcon, CheckCircle, Loader2, AlertCircle } from 'lucide-react'
+import { X, Upload, ImageIcon, CheckCircle, Loader2, AlertCircle, Check, ChevronDown } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { ActiveTicketExistsError, createSupportTicket } from '@/services/ticketService'
 
@@ -16,16 +16,28 @@ interface IssueWithOrderModalProps {
   prefillPhone?: string
 }
 
+const ISSUE_TYPES = [
+  'Order Tracking',
+  'Order Not Received',
+  'Order Damaged Received',
+  'Incorrect product received',
+  'Quality issue',
+] as const
+
+type IssueType = (typeof ISSUE_TYPES)[number]
+
 interface FormState {
   name: string
   phone: string
   orderId: string
+  issueType: IssueType | ''
   description: string
 }
 
 interface FormErrors {
   name?: string
   phone?: string
+  issueType?: string
   description?: string
 }
 
@@ -54,8 +66,11 @@ export default function IssueWithOrderModal({
     name: '',
     phone: phoneDigits,
     orderId: prefillOrderId,
+    issueType: '',
     description: '',
   })
+  const [issueOpen, setIssueOpen] = useState(false)
+  const issueRef = useRef<HTMLDivElement>(null)
   const [errors, setErrors] = useState<FormErrors>({})
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
@@ -125,7 +140,8 @@ export default function IssueWithOrderModal({
   useEffect(() => {
     if (!isOpen) {
       setTimeout(() => {
-        setForm({ name: '', phone: '', orderId: prefillOrderId, description: '' })
+        setForm({ name: '', phone: '', orderId: prefillOrderId, issueType: '', description: '' })
+        setIssueOpen(false)
         setErrors({})
         setImageFile(null)
         setImagePreview(null)
@@ -136,6 +152,15 @@ export default function IssueWithOrderModal({
       }, 300)
     }
   }, [isOpen, prefillOrderId])
+
+  useEffect(() => {
+    if (!issueOpen) return
+    const onPointer = (event: MouseEvent) => {
+      if (!issueRef.current?.contains(event.target as Node)) setIssueOpen(false)
+    }
+    document.addEventListener('mousedown', onPointer)
+    return () => document.removeEventListener('mousedown', onPointer)
+  }, [issueOpen])
 
   // ─── Image Handling ──────────────────────────────────────────────────────
 
@@ -189,6 +214,7 @@ export default function IssueWithOrderModal({
     } else if (form.phone.replace(/\D/g, '').length < 10) {
       errs.phone = 'Enter a valid 10-digit phone number.'
     }
+    if (!form.issueType) errs.issueType = 'Please select an issue type.'
     if (!form.description.trim()) {
       errs.description = 'Please describe the issue.'
     } else if (form.description.trim().length < 10) {
@@ -213,6 +239,7 @@ export default function IssueWithOrderModal({
         name: form.name,
         phone: form.phone,
         orderId: form.orderId || undefined,
+        issueType: form.issueType || '',
         description: form.description,
         imageFile: imageFile,
       })
@@ -360,6 +387,66 @@ export default function IssueWithOrderModal({
                   placeholder="e.g. 1021 or #1021"
                   className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-black/20 transition-colors"
                 />
+              </div>
+
+              {/* Issue type */}
+              <div ref={issueRef} className="relative">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Issue type <span className="text-red-500">*</span>
+                </label>
+                <button
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={issueOpen}
+                  onClick={() => setIssueOpen((open) => !open)}
+                  className={`flex w-full items-center justify-between rounded-xl border px-4 py-2.5 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-black/20 ${
+                    errors.issueType ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-white'
+                  }`}
+                >
+                  <span className={form.issueType ? 'text-gray-900' : 'text-gray-400'}>
+                    {form.issueType || 'Select issue type'}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${issueOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                {issueOpen && (
+                  <ul
+                    role="listbox"
+                    className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-[0_12px_40px_-16px_rgba(15,28,33,0.35)]"
+                  >
+                    {ISSUE_TYPES.map((type) => {
+                      const selected = form.issueType === type
+                      return (
+                        <li key={type}>
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={selected}
+                            onClick={() => {
+                              setForm((prev) => ({ ...prev, issueType: type }))
+                              setErrors((prev) => ({ ...prev, issueType: undefined }))
+                              setIssueOpen(false)
+                            }}
+                            className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition-colors ${
+                              selected
+                                ? 'bg-[#111111] text-white'
+                                : 'text-gray-800 hover:bg-[#F6F6F6]'
+                            }`}
+                          >
+                            {type}
+                            {selected ? <Check className="h-4 w-4" strokeWidth={2} /> : null}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+                {errors.issueType && (
+                  <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" /> {errors.issueType}
+                  </p>
+                )}
               </div>
 
               {/* Description */}

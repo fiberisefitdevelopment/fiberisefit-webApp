@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import PaymentIcons from '@/components/PaymentIcons'
@@ -6,56 +7,99 @@ const INSTAGRAM_HREF =
   'https://www.instagram.com/fiberisefit?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw=='
 const LINKEDIN_HREF = 'https://www.linkedin.com/company/fiberise-fit/'
 
+const FOOTER_LINKS = {
+  products: [
+    { name: 'Transformation Pack', href: '/products/transformation-pack' },
+    { name: 'Ultimate pack', href: '/products/ultimate-pack' },
+    { name: 'Elite pack', href: '/products/elite-pack' },
+    { name: 'LYTE', href: '/products/lyte' },
+    { name: 'Blog', href: '/blogs' },
+  ],
+  social: [
+    { name: 'Instagram', href: INSTAGRAM_HREF, external: true },
+    { name: 'LinkedIn', href: LINKEDIN_HREF, external: true },
+  ],
+  legal: [
+    { name: 'LYTE Privacy Policy', href: '/lyte/privacy-policy' },
+    { name: 'Terms & Conditions', href: '/policies/terms' },
+    { name: 'Privacy Policy', href: '/policies/privacy-policy' },
+    { name: 'Shipping & Delivery Policy', href: '/policies/shipping-delivery' },
+    { name: 'Cancellation & Refund Policy', href: '/policies/cancellation-refund' },
+    { name: 'Health, Medical & Supplement Disclaimer', href: '/policies/medical-disclaimer' },
+    { name: 'Contact Us', href: '/policies/contact' },
+  ],
+} as const
+
+function AccordionChevron() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-4 w-4 shrink-0 text-[#E8D5A8] transition-transform duration-200 group-open:rotate-180 md:hidden"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden
+    >
+      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function FooterAccordion({
+  title,
+  children,
+}: {
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <details className="group">
+      <summary className="flex cursor-pointer list-none items-center justify-between py-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8D5A8] marker:content-none [&::-webkit-details-marker]:hidden md:pointer-events-none md:mb-6 md:cursor-default md:py-0">
+        {title}
+        <AccordionChevron />
+      </summary>
+      {children}
+    </details>
+  )
+}
+
 export default function Footer({
   mobileStickyClearance = false,
 }: {
   mobileStickyClearance?: boolean
 }) {
-  const footerLinks = {
-    products: [
-      { name: 'Transformation Pack', href: '/products/transformation-pack' },
-      { name: 'Ultimate pack', href: '/products/ultimate-pack' },
-      { name: 'Elite pack', href: '/products/elite-pack' },
-      { name: 'LYTE', href: '/products/lyte' },
-      { name: 'Blog', href: '/blogs' },
-    ],
-    social: [
-      { name: 'Instagram', href: INSTAGRAM_HREF },
-      { name: 'LinkedIn', href: LINKEDIN_HREF },
-    ],
-  }
-
   return (
     <footer
-      className={`bg-[#000000] text-white ${
-        mobileStickyClearance ? 'pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0' : ''
+      className={`relative bg-[#122232] text-[#F6F3EC] ${
+        mobileStickyClearance ? 'pb-24 lg:pb-0' : 'pb-8 lg:pb-0'
       }`}
     >
-      <div className="mx-auto max-w-7xl px-4 pb-4 pt-10 sm:px-6 md:pb-4 md:pt-12 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4 lg:gap-12">
-          <div>
-            <h3 className="mb-6 text-sm font-semibold uppercase tracking-wider">Contact Us</h3>
-            <div className="space-y-3 text-sm text-gray-400">
+      <div
+        aria-hidden
+        className="pointer-events-none h-8 bg-gradient-to-b from-[#F6F3EC] to-[#122232] md:h-10"
+      />
+      <div className="mx-auto max-w-7xl px-4 pb-4 pt-2 sm:px-6 md:pb-4 md:pt-4 lg:px-8">
+        <div className="grid grid-cols-1 gap-0 md:grid-cols-2 md:gap-8 lg:grid-cols-4 lg:gap-12">
+          <div className="pb-2 md:pb-0">
+            <h3 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E8D5A8] md:mb-6">
+              Contact Us
+            </h3>
+            <div className="space-y-3 text-sm text-[#F6F3EC]/65">
               <p>
-                <span className="font-medium text-white">Address:</span> Pride Corporate Park,
+                <span className="font-medium text-[#E8D5A8]">Address:</span> Pride Corporate Park,
                 Building A-153, Sector 136, Noida, Uttar Pradesh – 201304
               </p>
               <p>
-                <span className="font-medium text-white">Phone:</span>{' '}
-                <a href="tel:+917070705026" className="transition-colors hover:text-white">
+                <span className="font-medium text-[#E8D5A8]">Phone:</span>{' '}
+                <a href="tel:+917070705026" className="transition-colors hover:text-[#E8D5A8]">
                   7070705026
                 </a>
               </p>
               <p>
-                <span className="font-medium text-white">Email:</span>{' '}
-                <a href="mailto:support@fiberisefit.com" className="transition-colors hover:text-white">
+                <span className="font-medium text-[#E8D5A8]">Email:</span>{' '}
+                <a href="mailto:support@fiberisefit.com" className="transition-colors hover:text-[#E8D5A8]">
                   support@fiberisefit.com
                 </a>
-              </p>
-              <p>
-                <Link href="/track" className="text-white transition-colors hover:text-gray-300">
-                  Track your order
-                </Link>
               </p>
             </div>
             <div className="mt-5 flex flex-col items-start gap-3">
@@ -64,7 +108,7 @@ export default function Footer({
                   href={INSTAGRAM_HREF}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-gray-400 transition-colors hover:text-white"
+                  className="text-[#F6F3EC]/70 transition-colors hover:text-[#E8D5A8]"
                   aria-label="Instagram"
                 >
                   <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
@@ -75,7 +119,7 @@ export default function Footer({
                   href={LINKEDIN_HREF}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-gray-400 transition-colors hover:text-white"
+                  className="text-[#F6F3EC]/70 transition-colors hover:text-[#E8D5A8]"
                   aria-label="LinkedIn"
                 >
                   <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
@@ -90,105 +134,56 @@ export default function Footer({
             </div>
           </div>
 
-          <div>
-            <h3 className="mb-6 text-sm font-semibold uppercase tracking-wider">Products</h3>
-            <ul className="space-y-3">
-              {footerLinks.products.map((link) => (
+          <FooterAccordion title="Products">
+            <ul className="hidden space-y-3 pb-4 group-open:block md:!block md:pb-0">
+              {FOOTER_LINKS.products.map((link) => (
                 <li key={link.name}>
                   <Link
                     href={link.href}
-                    className="text-sm text-gray-400 transition-colors hover:text-white"
+                    className="text-sm text-[#F6F3EC]/65 transition-colors hover:text-[#E8D5A8]"
                   >
                     {link.name}
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
+          </FooterAccordion>
 
-          <div>
-            <h3 className="mb-6 text-sm font-semibold uppercase tracking-wider">Social</h3>
-            <ul className="space-y-3">
-              {footerLinks.social.map((link) => (
+          <FooterAccordion title="Social">
+            <ul className="hidden space-y-3 pb-4 group-open:block md:!block md:pb-0">
+              {FOOTER_LINKS.social.map((link) => (
                 <li key={link.name}>
                   <a
                     href={link.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-gray-400 transition-colors hover:text-white"
+                    className="text-sm text-[#F6F3EC]/65 transition-colors hover:text-[#E8D5A8]"
                   >
                     {link.name}
                   </a>
                 </li>
               ))}
             </ul>
-          </div>
+          </FooterAccordion>
 
-          <div>
-            <h3 className="mb-6 text-sm font-semibold uppercase tracking-wider">Legal</h3>
-            <ul className="space-y-3">
-              <li>
-                <Link
-                  href="/lyte/privacy-policy"
-                  className="text-sm text-gray-400 transition-colors hover:text-white"
-                >
-                  LYTE Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/policies/terms"
-                  className="text-sm text-gray-400 transition-colors hover:text-white"
-                >
-                  Terms & Conditions
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/policies/privacy-policy"
-                  className="text-sm text-gray-400 transition-colors hover:text-white"
-                >
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/policies/shipping-delivery"
-                  className="text-sm text-gray-400 transition-colors hover:text-white"
-                >
-                  Shipping & Delivery Policy
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/policies/cancellation-refund"
-                  className="text-sm text-gray-400 transition-colors hover:text-white"
-                >
-                  Cancellation & Refund Policy
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/policies/medical-disclaimer"
-                  className="text-sm text-gray-400 transition-colors hover:text-white"
-                >
-                  Health, Medical &amp; Supplement Disclaimer
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/policies/contact"
-                  className="text-sm text-gray-400 transition-colors hover:text-white"
-                >
-                  Contact Us
-                </Link>
-              </li>
+          <FooterAccordion title="Legal">
+            <ul className="hidden space-y-3 pb-4 group-open:block md:!block md:pb-0">
+              {FOOTER_LINKS.legal.map((link) => (
+                <li key={link.name}>
+                  <Link
+                    href={link.href}
+                    className="text-sm text-[#F6F3EC]/65 transition-colors hover:text-[#E8D5A8]"
+                  >
+                    {link.name}
+                  </Link>
+                </li>
+              ))}
             </ul>
-          </div>
+          </FooterAccordion>
         </div>
       </div>
 
-      <div className="flex justify-center overflow-hidden px-4 pt-2 md:pt-3">
+      <div className="mt-2 flex justify-center overflow-hidden px-4 pt-2 md:mt-4 md:pt-4">
         <div className="relative h-28 w-full max-w-6xl md:h-36 lg:h-44">
           <Image
             src="/fiberise fit light logo.png"

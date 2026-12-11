@@ -1,194 +1,157 @@
-import Image from 'next/image'
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+
+const MILESTONES = [
+  { day: '7 Days', copy: 'Feel more in control with fewer cravings.' },
+  { day: '30 Days', copy: 'Settle into a more balanced routine.' },
+  { day: '90 Days', copy: 'Build visible, steady progress.' },
+  { day: '120 Days', copy: 'Feel lighter, more active and in sync.' },
+] as const
 
 export default function JourneySection() {
+  const sectionRef = useRef<HTMLElement>(null)
+  const [fill, setFill] = useState(0)
+
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el) return
+    const update = () => {
+      const rect = el.getBoundingClientRect()
+      const visible = Math.min(
+        1,
+        Math.max(0, (window.innerHeight - rect.top) / (rect.height + window.innerHeight * 0.35)),
+      )
+      setFill(visible)
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [])
+
   return (
-    <section className="w-full bg-white pt-16 md:pt-24 lg:pt-32 pb-16 md:pb-24 lg:pb-32 relative overflow-visible">
-      <div className="max-w-[96rem] mx-auto px-6 sm:px-8 lg:px-12 relative">
-        {/* Main Heading - Left Aligned */}
-        <div className="mb-0 pb-6 md:pb-8">
-          <h2 className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl 2xl:text-8xl font-serif font-medium text-[#868B7A] leading-relaxed max-w-5xl">
-            {/* Mobile view - 4 lines only */}
-            <span className="block text-4xl md:text-5xl whitespace-nowrap lg:hidden">Noticeable Results In</span>
-            <span className="block text-4xl md:text-5xl mt-4 md:mt-6 whitespace-nowrap lg:hidden">30 Minutes</span>
-            <span className="block text-4xl md:text-5xl mt-4 md:mt-6 whitespace-nowrap lg:hidden">Refined Body In</span>
-            <span className="block text-4xl md:text-5xl mt-4 md:mt-6 whitespace-nowrap lg:hidden">90 Days</span>
-            
-            {/* Desktop view - 2 lines */}
-            <span className="hidden lg:block whitespace-nowrap">Noticeable results in 30 minutes</span>
-            <span className="hidden lg:block mt-6 md:mt-8 lg:mt-10">Refined body in 90 days</span>
+    <section
+      ref={sectionRef}
+      className="relative -mt-px overflow-hidden bg-[#F6F3EC] pb-4 pt-12 md:pb-20 md:pt-16 lg:min-h-[680px] lg:pb-24 lg:pt-20 md:[mask-image:linear-gradient(black_0%,black_calc(100%-8rem),transparent_100%)]"
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-[30%] right-0 hidden lg:block"
+      >
+        <div className="absolute left-[8%] top-[6%] h-[70%] w-[78%] rounded-[999px] bg-[radial-gradient(ellipse_at_center,rgba(232,213,168,0.38)_0%,rgba(246,243,236,0.05)_64%,transparent_78%)]" />
+        <img
+          src="/journey/fyber-journey-trio.webp"
+          alt=""
+          className="absolute left-[2%] top-[4%] h-[84%] w-[90%] object-contain object-center"
+          style={{
+            maskImage: 'radial-gradient(ellipse 74% 68% at 52% 44%, #000 38%, transparent 78%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 74% 68% at 52% 44%, #000 38%, transparent 78%)',
+          }}
+        />
+      </div>
+
+      <div className="relative z-10 mx-auto flex max-w-7xl flex-col px-4 sm:px-6 lg:min-h-[560px] lg:justify-between lg:px-8">
+        <div className="mx-auto max-w-md text-center lg:mx-0 lg:max-w-[30rem] lg:pt-2 lg:text-left">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-[#8a7a62] md:text-xs">
+            The FYBER journey
+          </p>
+          <h2 className="mt-4 text-[1.85rem] font-semibold leading-[1.12] tracking-tight text-[#122232] sm:text-[2.15rem] md:text-[3.05rem]">
+            A more balanced you,{' '}
+            <span className="font-serif italic font-medium text-[#b8860b]">over time.</span>
           </h2>
+          <p className="mx-auto mt-4 max-w-sm text-[14px] leading-relaxed text-[#122232]/58 sm:text-[15px] lg:mx-0 lg:mt-5 lg:max-w-md md:text-base">
+            A simple habit that fits into your life, with noticeable changes as you stay consistent.
+          </p>
         </div>
 
+        <div className="relative mx-auto mt-7 w-full max-w-lg lg:hidden">
+          <div className="pointer-events-none absolute left-1/2 top-[10%] h-[70%] w-[92%] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(232,213,168,0.4)_0%,transparent_72%)]" />
+          <img
+            src="/journey/fyber-journey-trio.webp"
+            alt="A more balanced you over 7, 30, 90 and 120 days"
+            className="relative z-[1] h-auto w-full object-contain"
+            style={{
+              maskImage: 'radial-gradient(ellipse 86% 78% at 50% 46%, #000 48%, transparent 82%)',
+              WebkitMaskImage: 'radial-gradient(ellipse 86% 78% at 50% 46%, #000 48%, transparent 82%)',
+            }}
+          />
+        </div>
 
+        <div className="relative z-20 mt-8 md:mt-12 lg:mt-6">
+          <div className="absolute left-[6%] right-[6%] top-[1.2rem] hidden h-px bg-[#e8d5a8]/55 md:block" />
+          <div
+            className="absolute left-[6%] top-[1.2rem] hidden h-px bg-[#c9a227] md:block"
+            style={{ width: `calc(88% * ${fill})` }}
+          />
 
-        {/* Content Container */}
-        <div className="relative mt-2 md:mt-8 lg:mt-10 xl:mt-12">
-          {/* 1st Section - Text Left, Image Right */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-16 lg:gap-20 mb-8 md:mb-12 lg:mb-16 xl:mb-20 items-center">
-            {/* Text Left - Order 2 on mobile, 1 on desktop */}
-            <div className="max-w-lg ml-4 md:ml-6 lg:ml-8 order-2 lg:order-1 text-left">
-              {/* Small Heading */}
-              <div className="mb-4 md:mb-6">
-                <h3 className="text-2xl md:text-3xl lg:text-4xl font-serif font-medium text-[#868B7A]">
-                  Controls Cravings
-                </h3>
-              </div>
-              <p className="text-sm md:text-base text-gray-700 opacity-70" style={{ lineHeight: '1.75' }}>
-                FYBER activates the body’s natural GLP-1 pathways, promoting satiety within just 30 minutes of intake. As fullness sets in, hunger signals quieten, emotional eating fades, and cravings lose their intensity. Rather than forcing control, FYBER restores balance—allowing appetite regulation to feel calm, intuitive, and effortless, supporting mindful choices and sustainable weight management as part of a refined daily wellness ritual.
-              </p>
-            </div>
-
-            {/* Images Right - Side by Side - Order 1 on mobile, 2 on desktop */}
-            <div className="flex flex-row w-full md:w-4/5 lg:w-full lg:ml-auto order-1 lg:order-2">
-              {/* Smaller image on left */}
-              <div className="relative w-2/5 h-[240px] md:h-[300px] lg:h-[360px]">
-                <Image
-                  src="/ritual/Group 64930.png"
-                  alt="Wellness product"
-                  fill
-                  loading="lazy"
-                  className="object-contain object-center rounded-sm"
-                  sizes="(max-width: 768px) 40vw, (max-width: 1024px) 20vw, 16vw"
-                />
-              </div>
-              {/* Larger image on right with text below */}
-              <div className="flex flex-col flex-1">
-                <div className="relative w-full h-[240px] md:h-[300px] lg:h-[360px]">
-                  <Image
-                    src="/ritual/Soft%20Tones%20Visual%20Minimalist%20Dessert%20Inspiration.jpg"
-                    alt="Controls Cravings"
-                    fill
-                    loading="lazy"
-                    className="object-cover object-center rounded-lg"
-                    sizes="(max-width: 768px) 60vw, (max-width: 1024px) 30vw, 24vw"
+          <div className="hidden grid-cols-1 gap-8 sm:grid-cols-2 md:grid md:grid-cols-4 md:gap-4">
+            {MILESTONES.map((item, index) => {
+              const on = fill >= (index + 0.2) / MILESTONES.length
+              return (
+                <div key={item.day} className="relative flex flex-col items-center text-center">
+                  <span
+                    className={`relative z-10 mb-4 inline-flex rounded-full border px-5 py-1.5 font-serif text-lg italic shadow-[0_8px_20px_rgba(18,34,50,0.04)] transition-colors duration-500 md:text-xl ${
+                      on
+                        ? 'border-[#e8d5a8] bg-[#F2F0EB] text-[#122232]'
+                        : 'border-[#e8d5a8]/45 bg-white/85 text-[#122232]/45 backdrop-blur-[2px]'
+                    }`}
+                  >
+                    {item.day}
+                  </span>
+                  <span
+                    className={`mb-4 hidden h-2.5 w-2.5 rounded-full ring-4 ring-[#F6F3EC] md:block ${
+                      on ? 'bg-[#c9a227]' : 'bg-[#e8d5a8]/75'
+                    }`}
                   />
+                  <p className="max-w-[12.5rem] text-sm leading-relaxed text-[#122232]/62">{item.copy}</p>
                 </div>
-              </div>
-            </div>
+              )
+            })}
           </div>
 
-          {/* 3rd Section - Images Left, Text Right */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-16 lg:gap-20 mb-0 mt-8 md:mt-12 lg:mt-16 items-center">
-            {/* Images Left - Side by Side - Order 1 on mobile, 1 on desktop */}
-            <div className="flex flex-row w-full -ml-8 sm:-ml-12 lg:-ml-16 pl-8 md:pl-12 lg:pl-16 order-1">
-              {/* Larger image on left */}
-              <div className="relative flex-1 h-[240px] md:h-[300px] lg:h-[360px] rounded-2xl overflow-hidden">
-                <Image
-                  src="/ritual/Modern%20Aesthetic%20AI%20Stock%20Photos%20for%20Your%20Brand.jpg"
-                  alt="Wellness fitness - BYE BLOATING"
-                  fill
-                  loading="lazy"
-                  className="object-contain object-center"
-                  sizes="(max-width: 768px) 60vw, (max-width: 1024px) 30vw, 24vw"
-                />
-              </div>
-              {/* Smaller image on right */}
-              <div className="relative w-2/5 h-[240px] md:h-[300px] lg:h-[360px]">
-                <Image
-                  src="/ritual/Group 64931.png"
-                  alt="Wellness product"
-                  fill
-                  loading="lazy"
-                  className="object-contain object-center rounded-lg"
-                  sizes="(max-width: 768px) 40vw, (max-width: 1024px) 20vw, 16vw"
-                />
-              </div>
-            </div>
-
-            {/* Text Right - Order 2 on mobile, 2 on desktop */}
-            <div className="max-w-lg ml-4 md:ml-6 lg:ml-8 order-2 text-left">
-              {/* Small Heading */}
-              <div className="mb-4 md:mb-6">
-                <h3 className="text-2xl md:text-3xl lg:text-4xl font-serif font-medium text-[#868B7A]">
-                  BYE - BYE BLOATING
-                </h3>
-              </div>
-              <p className="text-sm md:text-base text-gray-700 opacity-70" style={{ lineHeight: '1.75' }}>
-                FYBER helps recalibrate your gut, restoring digestive harmony from within. Bloating and inflammation gradually subside, allowing your body to feel lighter and more at ease. Mornings begin with a sense of clarity and lightness, while steady energy carries you through the day. The result is a refined digestive balance that enhances comfort, vitality, and everyday well-being—without disruption or strain.              </p>
-            </div>
-          </div>
-
-          <div className="relative mt-8 md:mt-12 lg:mt-16">
-            {/* 1st Section - Text Left, Image Right */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-16 lg:gap-20 mb-0 items-center">
-              {/* Text Left - Order 2 on mobile, 1 on desktop */}
-              <div className="max-w-lg ml-4 md:ml-6 lg:ml-8 order-2 lg:order-1 text-left">
-                {/* Small Heading */}
-                <div className="mb-4 md:mb-6">
-                  <h3 className="text-2xl md:text-3xl lg:text-4xl font-serif font-medium text-[#868B7A]">
-                    WEIGHT RELEASES
-                  </h3>
-                </div>
-                <p className="text-sm md:text-base text-gray-700 opacity-70" style={{ lineHeight: '1.75' }}>
-                  FYBER initiates steady, measurable weight loss as the body begins to release excess weight naturally. Hunger is better regulated, portions feel effortless, and visible changes start to appear in how your clothes fit and how you move. This is weight loss without struggle—consistent, controlled, and sustainable—driven by a daily ritual that reshapes your body with quiet precision and lasting elegance.              </p>
-              </div>
-
-              {/* Images Right - Side by Side - Order 1 on mobile, 2 on desktop */}
-              <div className="flex flex-row w-full md:w-4/5 lg:w-full lg:ml-auto order-1 lg:order-2">
-                {/* Smaller image on left */}
-                <div className="relative w-2/5 h-[240px] md:h-[300px] lg:h-[360px]">
-                  <Image
-                    src="/ritual/Group 64929.png"
-                    alt="Wellness product"
-                    fill
-                    loading="lazy"
-                    className="object-cover object-center rounded-sm"
-                    sizes="(max-width: 768px) 40vw, (max-width: 1024px) 20vw, 16vw"
+          <ol className="relative mx-auto max-w-md md:hidden">
+            <span
+              aria-hidden
+              className="absolute bottom-3 left-[1.15rem] top-3 w-px bg-[#e8d5a8]/55"
+            />
+            <span
+              aria-hidden
+              className="absolute left-[1.15rem] top-3 w-px bg-[#c9a227]"
+              style={{ height: `calc((100% - 1.5rem) * ${fill})` }}
+            />
+            {MILESTONES.map((item, index) => {
+              const on = fill >= (index + 0.18) / MILESTONES.length
+              return (
+                <li key={item.day} className="relative flex gap-4 pb-6 last:pb-0">
+                  <span
+                    className={`relative z-10 mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ring-[#F6F3EC] ${
+                      on ? 'bg-[#c9a227]' : 'bg-[#e8d5a8]'
+                    }`}
                   />
-                </div>
-                {/* Larger image on right with text below */}
-                <div className="flex flex-col flex-1">
-                  <div className="relative w-full h-[240px] md:h-[300px] lg:h-[360px]">
-                    <Image
-                      src="/ritual/Make_this_image_2k.webp"
-                      alt="WEIGHT RELEASES in 30 Days"
-                      fill
-                      loading="lazy"
-                      className="object-cover object-center rounded-lg"
-                      sizes="(max-width: 768px) 60vw, (max-width: 1024px) 30vw, 24vw"
-                    />
+                  <div>
+                    <p
+                      className={`font-serif text-[1.05rem] italic leading-none ${
+                        on ? 'text-[#122232]' : 'text-[#122232]/45'
+                      }`}
+                    >
+                      {item.day}
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-[#122232]/62">{item.copy}</p>
                   </div>
-                </div>
-              </div>
-            </div>
-          </div>
-                  {/* 3rd Section - Images Left, Text Right */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 md:gap-6 lg:gap-8 mb-0 mt-8 md:mt-12 lg:mt-16 items-center">
-            {/* Images Left - Side by Side - Order 1 on mobile, 1 on desktop */}
-            <div className="flex flex-row w-full -ml-8 sm:-ml-12 lg:-ml-16 pl-8 md:pl-12 lg:pl-16 order-1">
-              {/* Larger image on left */}
-              <div className="relative flex-[3] h-[240px] md:h-[300px] lg:h-[360px] rounded-2xl overflow-hidden">
-                <Image
-                  src="/ritual/Make_the_man_2k.webp"
-                  alt="BODY , REIMAGINED in 90 Days"
-                  fill
-                  loading="lazy"
-                  className="object-cover object-center"
-                  sizes="(max-width: 768px) 60vw, (max-width: 1024px) 30vw, 24vw"
-                />
-              </div>
-              {/* Smaller image on right */}
-              <div className="relative flex-[2] h-[240px] md:h-[300px] lg:h-[360px]">
-                <Image src="/ritual/Group 64928.png" alt="Wellness product" fill loading="lazy" className="object-contain object-top rounded-lg" sizes="(max-width: 768px) 40vw, (max-width: 1024px) 20vw, 16vw" />
-              </div>
-            </div>
-            {/* Text Right - Order 2 on mobile, 2 on desktop */}
-            <div className="max-w-lg ml-4 md:ml-6 lg:ml-8 xl:ml-10 2xl:ml-12 order-2 text-left">
-              {/* Small Heading */}
-              <div className="mb-4 md:mb-6">
-                <h3 className="text-2xl md:text-3xl lg:text-4xl font-serif font-medium text-[#868B7A]">
-                BODY , REIMAGINED
-                </h3>
-              </div>
-              <p className="text-sm md:text-base text-gray-700 opacity-70" style={{ lineHeight: '1.75' }}>
-              This is the moment you realise you’ve truly arrived. Your body reflects a major milestone—leaner, defined, and unmistakably transformed. What once felt distant is now achieved, visible, and deeply satisfying. The effort fades into pride as you recognise the discipline, consistency, and commitment that brought you here. This is not just transformation; it is completion—a refined sense of accomplishment where you know you’ve made it, and the world can see it too.              </p>
-            </div>
-          </div>
-
-
-
+                </li>
+              )
+            })}
+          </ol>
         </div>
       </div>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-[#F7F4EE] md:hidden"
+      />
     </section>
   )
 }

@@ -6,7 +6,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCartStore } from '@/store/cartStore'
 import { useCampaignStore, clearActiveCampaign } from '@/store/campaignStore'
-import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
+// WhatsApp OTP before Buy Now is off — GoKwik checkout handles login.
+// import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
 import { ChevronRight, ChevronLeft, Plus, Minus, Star, Clock } from 'lucide-react'
 import ImageTextSection from '@/components/sections/ImageTextSection'
 import MetabolismSection from '@/components/sections/science/MetabolismSection'
@@ -16,6 +17,7 @@ import ReelsSection from '@/components/sections/ReelsSection'
 import EnergyResetSection from '@/components/sections/EnergyResetSection'
 import PaymentIcons from '@/components/PaymentIcons'
 import FeaturedOnMarquee from '@/components/sections/FeaturedOnMarquee'
+import WishlistButton from '@/components/wishlist/WishlistButton'
 import ResultsTimeline from '@/components/sections/ResultsTimeline'
 import MoneyBackGuarantee from '@/components/sections/MoneyBackGuarantee'
 import SlidingImageGallery from '@/components/SlidingImageGallery'
@@ -32,7 +34,10 @@ import {
 } from '@/lib/hidden-products'
 import { trackAddToCart, trackInitiateCheckout, trackViewContent } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
+import { launchGokwikCheckout } from '@/lib/gokwik'
 import AssortedFlavourChips from '@/components/AssortedFlavourChips'
+import { STARTER_COMBO_MIN_QTY } from '@/lib/starter-combo'
+import { useComboCelebrationTrigger } from '@/hooks/useComboCelebrationTrigger'
 
 interface ProductVariant {
   id: string
@@ -138,6 +143,7 @@ export default function ProductPage({
   const [isCheckingOut, setIsCheckingOut] = useState(false)
   const [expandedAccordion, setExpandedAccordion] = useState<string | null>(null)
   const [expandedFaqId, setExpandedFaqId] = useState<string | null>(null)
+  const [faqsExpanded, setFaqsExpanded] = useState(false)
   const [reviewRating, setReviewRating] = useState<{ averageRating: number; totalCount: number } | null>(null)
   const [isLinkExpired, setIsLinkExpired] = useState(false)
   const [firstOpenedTime, setFirstOpenedTime] = useState<number | null>(null)
@@ -145,6 +151,9 @@ export default function ProductPage({
   const [bogoTimeLeftText, setBogoTimeLeftText] = useState('')
   const [mounted, setMounted] = useState(false)
   const transformationExpiryHandledRef = useRef(false)
+  useComboCelebrationTrigger(
+    (slug === 'starter-pack' || slug.startsWith('starter-pack-')) && quantity >= STARTER_COMBO_MIN_QTY
+  )
 
   const { activeCampaign } = useCampaignStore()
   const activateCampaign = useCampaignStore((state) => state.activateCampaign)
@@ -289,7 +298,7 @@ export default function ProductPage({
 
   const heroRef = useRef<HTMLDivElement>(null)
   const { addItem, paymentMethod } = useCartStore()
-  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
+  // const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
   const setPaymentMethod = useCartStore((state) => state.setPaymentMethod) || useCartStore.getState().setPaymentMethod
 
   // Diagnostic log to verify store contents at runtime and trigger a rebuild
@@ -484,62 +493,62 @@ export default function ProductPage({
       Date.now() < new Date(activeCampaign.expiresAt).getTime() &&
       !(slug === 'transformation-pack' && isLinkExpired)
     const itemPrice = pricing ? pricing.salePrice : selectedVariant.price || product.price
-    const discountCode = campaignApplies
-      ? undefined
-      : pricing?.discountCode || (paymentMethod === 'prepaid' && slug === 'bogo' ? 'PREPAID200' : undefined)
     const variant = selectedVariant
     const currentProduct = product
     const currentQuantity = quantity
+    const discountCode = campaignApplies
+      ? undefined
+      : pricing?.discountCode ||
+        (slug === 'starter-pack' && currentQuantity >= 2 ? 'FITCOMBO' : undefined) ||
+        (paymentMethod === 'prepaid' && slug === 'bogo' ? 'PREPAID200' : undefined)
 
-    void requireVerifiedPhone({
-      orderLabel: currentProduct.title,
-      orderTotal: itemPrice * currentQuantity,
-      onVerified: async (token, phoneDigits) => {
-        setIsCheckingOut(true)
-        try {
-          const response = await fetch('/api/checkout/create', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: JSON.stringify({
-              items: [
-                {
-                  id: getShopifyVariantId(variant.gid || variant.id),
-                  quantity: currentQuantity,
-                  flavor: variant.name,
-                },
-              ],
-              ...(campaignApplies && activeCampaign ? { campaignSlug: activeCampaign.slug } : {}),
-              ...(discountCode ? { discountCode } : {}),
-              ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
-              ...openAiCheckoutFields(),
-            }),
-          })
-          const data = await response.json().catch(() => ({}))
-          if (!response.ok || !data.checkoutUrl) {
-            throw new Error(data.error || 'Failed to start checkout')
-          }
-
-          trackInitiateCheckout(
-            [
+    // WhatsApp login skipped — GoKwik checkout collects the phone.
+    void (async () => {
+      setIsCheckingOut(true)
+      try {
+        const response = await fetch('/api/checkout/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: [
               {
-                contentName: currentProduct.title,
-                contentIds: [currentProduct.productId, currentProduct.id, variant.gid, variant.id],
-                value: itemPrice * currentQuantity,
+                id: getShopifyVariantId(variant.gid || variant.id),
                 quantity: currentQuantity,
+                flavor: variant.name,
               },
             ],
-            itemPrice * currentQuantity
-          )
-          window.location.href = data.checkoutUrl
-        } catch (error) {
-          setIsCheckingOut(false)
-          throw error
+            ...(campaignApplies && activeCampaign ? { campaignSlug: activeCampaign.slug } : {}),
+            ...(discountCode ? { discountCode } : {}),
+            ...openAiCheckoutFields(),
+          }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || (!data.checkoutUrl && !data.cartId)) {
+          throw new Error(data.error || 'Failed to start checkout')
         }
-      },
-    })
+
+        trackInitiateCheckout(
+          [
+            {
+              contentName: currentProduct.title,
+              contentIds: [currentProduct.productId, currentProduct.id, variant.gid, variant.id],
+              value: itemPrice * currentQuantity,
+              quantity: currentQuantity,
+            },
+          ],
+          itemPrice * currentQuantity
+        )
+        await launchGokwikCheckout({
+          cartId: data.cartId,
+          checkoutUrl: data.checkoutUrl,
+        })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Failed to start checkout'
+        alert(message)
+      } finally {
+        setIsCheckingOut(false)
+      }
+    })()
   }
 
   const toggleAccordion = (id: string) => {
@@ -861,7 +870,8 @@ export default function ProductPage({
                       images={displayImages}
                       index={selectedImageIndex}
                       alt={galleryAlt}
-                      padClassName="sm:p-8"
+                      padClassName=""
+                      frameClassName="bg-[#F3EEE6]"
                     />
                   ) : (
                     <Image
@@ -869,13 +879,38 @@ export default function ProductPage({
                       alt={galleryAlt}
                       fill
                       sizes="(max-width: 768px) 100vw, 50vw"
-                      className="object-contain sm:p-8"
+                      className="object-contain"
                       priority
                       fetchPriority="high"
                     />
                   )}
                 </div>
-
+                {displayImages.length > 1 && (
+                  <div className="mt-3 flex w-full gap-1.5 pb-1 sm:gap-2 lg:hidden">
+                    {displayImages.map((image, index) => (
+                      <button
+                        key={`${image}-${index}`}
+                        type="button"
+                        onClick={() => setSelectedImageIndex(index)}
+                        className={`relative aspect-square min-w-0 flex-1 overflow-hidden rounded-lg border-2 transition-colors ${
+                          selectedImageIndex === index
+                            ? 'border-black'
+                            : 'border-transparent hover:border-gray-400'
+                        }`}
+                        aria-label={`View image ${index + 1}`}
+                        aria-current={selectedImageIndex === index}
+                      >
+                        <Image
+                          src={image}
+                          alt=""
+                          fill
+                          sizes="72px"
+                          className="object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -885,15 +920,30 @@ export default function ProductPage({
                 {/* Header Section */}
                 <div>
                   <FeaturedOnMarquee variant="compact" />
-                  <h1 className="mb-1">
-                    <span className="block text-4xl md:text-2xl uppercase tracking-wider text-[#187254] font-semibold">
-                      Fyber
-                    </span>
-                    <span className="block text-xl md:text-2xl font-light text-black leading-tight mt-0.5">
-                      Weight Management Solution
-                    </span>
-                    <span className="sr-only">{product.title}</span>
-                  </h1>
+                  <div className="mb-1 flex items-start justify-between gap-3">
+                    <h1>
+                      <span className="block text-4xl md:text-2xl uppercase tracking-wider text-[#187254] font-semibold">
+                        Fyber
+                      </span>
+                      <span className="block text-xl md:text-2xl font-light text-black leading-tight mt-0.5">
+                        Weight Management Solution
+                      </span>
+                      <span className="sr-only">{product.title}</span>
+                    </h1>
+                    <WishlistButton
+                      item={{
+                        handle: slug,
+                        title: product.title,
+                        price: pricingOverride?.salePrice ?? selectedVariant?.price ?? product.price,
+                        compareAtPrice:
+                          selectedVariant?.compareAtPrice ?? product.comparePrice ?? undefined,
+                        image: isStarterPackHandle(slug) ? STARTER_PACK_HERO_IMAGE : product.image,
+                        productId: product.productId,
+                        variantId: selectedVariant?.id || product.id,
+                      }}
+                      className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E4E0D6] text-[#C45C5C]"
+                    />
+                  </div>
 
                   {/* Rating immediately below Title */}
                   <button 
@@ -1412,8 +1462,20 @@ export default function ProductPage({
                 answer:
                   'No, you will not experience low energy while consuming FYBER. It contains L-Carnitine L-Tartrate (LCLT) and L-Tyrosine, two non-stimulant amino acids that support energy metabolism, focus, and mental clarity, especially during a calorie deficit. Instead of causing fatigue, FYBER is designed to help you stay sharp, active, and productive, so you can comfortably maintain your daily routine and demanding lifestyle while managing your weight.',
               },
-            ].map((faq) => (
-              <div key={faq.id} className="border-b border-gray-200 py-6 md:py-8 first:pt-0">
+            ]
+              .map((faq, index) => (
+              <div
+                key={faq.id}
+                className={`border-b border-gray-200 py-6 md:py-8 first:pt-0 ${
+                  faqsExpanded
+                    ? ''
+                    : index < 4
+                      ? ''
+                      : index < 6
+                        ? 'hidden md:block'
+                        : 'hidden'
+                }`}
+              >
                 <button
                   onClick={() => setExpandedFaqId(expandedFaqId === faq.id ? null : faq.id)}
                   className="w-full flex items-center justify-between py-2 text-left"
@@ -1434,6 +1496,19 @@ export default function ProductPage({
               </div>
             ))}
           </div>
+          {!faqsExpanded ? (
+            <div className="mt-8 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setFaqsExpanded(true)}
+                className="inline-flex items-center gap-2 border-b border-black pb-1 text-sm font-semibold uppercase tracking-wider text-black transition-opacity hover:opacity-70"
+              >
+                Load more
+                <span className="normal-case tracking-normal text-gray-500 md:hidden">(3)</span>
+                <span className="hidden normal-case tracking-normal text-gray-500 md:inline">(1)</span>
+              </button>
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -1482,7 +1557,10 @@ export default function ProductPage({
       </section>
 
       {/* Mobile sticky Add to Cart / Buy Now — always visible, not scroll-gated */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white shadow-[0_-4px_10px_rgba(0,0,0,0.05)] py-3 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
+      <div
+        data-site-sticky-cta
+        className="fixed bottom-0 left-0 right-0 z-50 bg-white py-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_10px_rgba(0,0,0,0.05)] md:hidden"
+      >
         <div className={isAvailable ? 'grid grid-cols-2 gap-2.5' : ''}>
           <button
             type="button"
@@ -1507,7 +1585,7 @@ export default function ProductPage({
           )}
         </div>
       </div>
-      {checkoutOtpModal}
+      {/* {checkoutOtpModal} */}
     </div>
   )
 }

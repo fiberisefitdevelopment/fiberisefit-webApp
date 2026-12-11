@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export default function FullWidthVideoSection() {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -31,9 +31,8 @@ export default function FullWidthVideoSection() {
   }, [isVisible])
 
   return (
-    <section ref={containerRef} className="w-full m-0 p-0">
-      <div className="relative w-full h-screen md:h-screen aspect-[9/16] md:aspect-[21/9]">
-        {/* Video — lazy loaded */}
+    <section ref={containerRef} className="hidden w-full m-0 p-0 overflow-hidden md:block">
+      <div className="relative h-screen w-full max-md:h-0 md:aspect-[21/9]">
         {isVisible ? (
           <video
             ref={videoRef}
@@ -41,27 +40,45 @@ export default function FullWidthVideoSection() {
             muted
             playsInline
             preload="none"
-            className="w-full h-full object-cover"
+            poster="/banners/natural-origins-forest.jpg"
+            className="h-full w-full object-cover"
           >
-            <source src="https://cdn.shopify.com/videos/c/o/v/a2aa0673976e4f9eaaaec99a01bfd6bb.webm" type="video/webm" />
+            <source
+              src="https://cdn.shopify.com/videos/c/o/v/a2aa0673976e4f9eaaaec99a01bfd6bb.webm"
+              type="video/webm"
+            />
           </video>
         ) : (
-          <div className="w-full h-full bg-gray-900" />
+          <img
+            src="/banners/natural-origins-forest.jpg"
+            alt=""
+            className="h-full w-full object-cover"
+            decoding="async"
+            draggable={false}
+          />
         )}
 
-        {/* Overlay */}
         <div className="absolute inset-0 bg-black/40" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-12 bg-gradient-to-b from-white to-transparent md:h-16 lg:h-20"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-12 bg-gradient-to-t from-white to-transparent md:h-16 lg:h-20"
+        />
 
-        {/* Text Content */}
-        <div 
-          className="absolute inset-0 flex flex-col items-center justify-center text-center px-4"
+        <div
+          className="absolute inset-0 z-[1] flex flex-col items-center justify-center px-4 text-center"
           style={{ fontFamily: 'QuadratGrotesk, sans-serif' }}
         >
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-normal text-white mb-8 md:mb-10 lg:mb-12 tracking-tight">
-          Natural Origins , Scientific Discipline
+          <h2 className="mb-8 text-3xl font-normal tracking-tight text-white md:mb-10 md:text-4xl lg:mb-12 lg:text-5xl">
+            Natural Origins , Scientific Discipline
           </h2>
-          <p className="text-sm md:text-base lg:text-lg text-white/90 tracking-[0.2em] uppercase mb-8 md:mb-10 leading-[1.8] md:leading-[2]">
-          Exceptionally sourced natural ingredients, <br />  elevated through science to meet the highest standards.          </p>
+          <p className="mb-8 text-sm uppercase leading-[1.8] tracking-[0.2em] text-white/90 md:mb-10 md:text-base md:leading-[2] lg:text-lg">
+            Exceptionally sourced natural ingredients, <br /> elevated through science to meet the
+            highest standards.
+          </p>
         </div>
       </div>
     </section>

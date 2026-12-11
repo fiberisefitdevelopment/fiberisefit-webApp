@@ -120,10 +120,8 @@ export default function ReelCard({
       onMouseLeave={onHoverEnd}
       onClick={onActivate}
     >
-      <div
-        className="relative aspect-[9/16] bg-gray-200 rounded-3xl overflow-hidden shadow-lg w-[200px] md:w-[240px] lg:w-[280px]"
-      >
-        <div className="absolute inset-0 bg-gray-200 flex items-center justify-center">
+      <div className="relative aspect-[9/16] overflow-hidden rounded-[22px] bg-[#F2F0EB] shadow-[0_12px_28px_rgba(61,56,48,0.12)] w-[200px] md:w-[240px] lg:w-[260px]">
+        <div className="absolute inset-0 flex items-center justify-center">
           {/* Native img so Instagram WebView skips the Next image optimizer. */}
           <img
             src={reel.posterUrl}
@@ -150,17 +148,19 @@ export default function ReelCard({
           />
 
           <div
-            className={`absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent transition-opacity duration-200 ease-out rounded-3xl ${
-              isActive ? 'opacity-0' : 'opacity-0 group-hover:opacity-100'
-            }`}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%]"
+            style={{
+              background:
+                'linear-gradient(to top, #3b3836 0%, #3b3836 40%, rgba(59,56,54,0.88) 62%, transparent 100%)',
+            }}
           />
         </div>
 
         {!isActive && (
-          <div className="absolute top-3 left-3 pointer-events-none z-10">
-            <div className="bg-white/20 backdrop-blur-md rounded-full border border-white/30 shadow-lg p-2 md:p-2.5 group-hover:bg-white/30 transition-all duration-200 ease-out">
+          <div className="absolute top-3 right-3 pointer-events-none z-10">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2F0EB]/25 backdrop-blur-md ring-1 ring-[#F2F0EB]/35 md:h-9 md:w-9">
               <Play
-                className="text-white ml-0.5 drop-shadow-lg w-4 h-4 md:w-5 md:h-5"
+                className="ml-0.5 h-3.5 w-3.5 text-[#F5F0E6] md:h-4 md:w-4"
                 fill="currentColor"
               />
             </div>
@@ -168,33 +168,48 @@ export default function ReelCard({
         )}
 
         {isActive && (
-          <div className="absolute top-3 left-3 pointer-events-none z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-            <div className="bg-white/20 backdrop-blur-md rounded-full border border-white/30 shadow-lg p-2 md:p-2.5">
-              <Pause
-                className="w-4 h-4 md:w-5 md:h-5 text-white drop-shadow-lg"
-                fill="currentColor"
-              />
+          <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
+            <div className="pointer-events-none hidden h-8 w-8 items-center justify-center rounded-full bg-[#F2F0EB]/25 backdrop-blur-md ring-1 ring-[#F2F0EB]/35 opacity-0 group-hover:flex group-hover:opacity-100 md:h-9 md:w-9">
+              <Pause className="h-3.5 w-3.5 text-[#F5F0E6] md:h-4 md:w-4" fill="currentColor" />
             </div>
-          </div>
-        )}
-
-        {isActive && (
-          <div
-            className="absolute top-3 right-4 z-20 cursor-pointer"
-            onClick={(e) => {
-              e.stopPropagation()
-              onToggleMute()
-            }}
-          >
-            <div className="bg-black/40 hover:bg-black/60 backdrop-blur-md rounded-full border border-white/10 shadow-lg p-2 md:p-2.5 transition-all duration-200">
+            <button
+              type="button"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3d3830]/55 backdrop-blur-md ring-1 ring-[#F2F0EB]/20 md:h-9 md:w-9"
+              onClick={(e) => {
+                e.stopPropagation()
+                onToggleMute()
+              }}
+            >
               {isMuted ? (
-                <VolumeX className="w-4 h-4 md:w-5 md:h-5 text-white" />
+                <VolumeX className="h-3.5 w-3.5 text-[#F5F0E6] md:h-4 md:w-4" />
               ) : (
-                <Volume2 className="w-4 h-4 md:w-5 md:h-5 text-white" />
+                <Volume2 className="h-3.5 w-3.5 text-[#F5F0E6] md:h-4 md:w-4" />
               )}
-            </div>
+            </button>
           </div>
         )}
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-5 pt-8">
+          <p className="text-[1.35rem] leading-[1.15] font-semibold text-[#F5F0E6] md:text-[1.45rem]">
+            {reel.caption.map((part, i) => (
+              <span
+                key={`${part.text}-${i}`}
+                className={
+                  part.accent
+                    ? `font-serif font-medium text-[#E8D5A8] ${part.italic ? 'italic' : ''}`
+                    : part.italic
+                      ? 'italic'
+                      : ''
+                }
+              >
+                {part.text}
+              </span>
+            ))}
+          </p>
+          {reel.underline ? (
+            <span className="mt-3 block h-[3px] w-10 rounded-full bg-[#E8D5A8]" />
+          ) : null}
+        </div>
       </div>
     </div>
   )

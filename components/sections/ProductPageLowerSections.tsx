@@ -60,34 +60,50 @@ type ProductPageLowerSectionsProps = {
   productTitle: string
 }
 
+const MOBILE_VISIBLE_FAQS = 4
+const DESKTOP_VISIBLE_FAQS = 6
+
 export default function ProductPageLowerSections({
   productSlug,
   productTitle,
 }: ProductPageLowerSectionsProps) {
   const [expandedFaqId, setExpandedFaqId] = useState<string | null>(null)
+  const [faqsExpanded, setFaqsExpanded] = useState(false)
+  const mobileHiddenFaqs = Math.max(0, PRODUCT_PAGE_FAQS.length - MOBILE_VISIBLE_FAQS)
+  const desktopHiddenFaqs = Math.max(0, PRODUCT_PAGE_FAQS.length - DESKTOP_VISIBLE_FAQS)
 
   return (
     <>
-      <ReelsSection />
+      <ReelsSection
+        className="bg-[#E8E4DC] pt-6 md:pt-8 lg:pt-10"
+        edgeFromClassName="from-[#E8E4DC]"
+      />
       <ProductReviewsSection productSlug={productSlug} productTitle={productTitle} />
       <EnergyResetSection />
       <VideoSection />
 
-      <section className="w-full bg-fyber-ivory-dream pb-10 pt-4 md:pb-12 md:pt-6">
+      <section className="w-full bg-[#F6F3EC] pb-4 pt-4 md:pb-8 md:pt-6">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <p className="text-center text-sm font-medium text-gray-500">Everything you need to know</p>
           <h2 className="mt-1 text-center text-2xl font-bold uppercase tracking-wide text-black md:text-3xl">
             Frequently asked questions
           </h2>
           <div className="mt-6 space-y-3">
-            {PRODUCT_PAGE_FAQS.map((faq) => {
+            {PRODUCT_PAGE_FAQS.map((faq, index) => {
               const open = expandedFaqId === faq.id
+              const rowClass = faqsExpanded
+                ? ''
+                : index < MOBILE_VISIBLE_FAQS
+                  ? ''
+                  : index < DESKTOP_VISIBLE_FAQS
+                    ? 'hidden md:block'
+                    : 'hidden'
               return (
                 <div
                   key={faq.id}
                   className={`overflow-hidden rounded-2xl border bg-white shadow-[0_8px_24px_rgba(24,114,84,0.06)] transition-colors ${
                     open ? 'border-[#187254]/35' : 'border-[#187254]/12'
-                  }`}
+                  } ${rowClass}`}
                 >
                   <button
                     type="button"
@@ -115,6 +131,25 @@ export default function ProductPageLowerSections({
               )
             })}
           </div>
+          {!faqsExpanded && mobileHiddenFaqs > 0 ? (
+            <div className={`mt-6 flex justify-center ${desktopHiddenFaqs === 0 ? 'md:hidden' : ''}`}>
+              <button
+                type="button"
+                onClick={() => setFaqsExpanded(true)}
+                className="inline-flex items-center gap-2 border-b border-black pb-1 text-sm font-semibold uppercase tracking-wider text-black transition-opacity hover:opacity-70"
+              >
+                Load more
+                <span className="normal-case tracking-normal text-gray-500 md:hidden">
+                  ({mobileHiddenFaqs})
+                </span>
+                {desktopHiddenFaqs > 0 ? (
+                  <span className="hidden normal-case tracking-normal text-gray-500 md:inline">
+                    ({desktopHiddenFaqs})
+                  </span>
+                ) : null}
+              </button>
+            </div>
+          ) : null}
         </div>
       </section>
     </>

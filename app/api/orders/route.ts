@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { adminAuth, isAdminInitialized, getInitError } from '@/lib/firebase/admin'
 import { shopifyAdminFetch } from '@/lib/shopify/admin-client'
-import { ORDERS_BY_EMAIL_QUERY } from '@/lib/shopify/queries'
+import { CUSTOMERS_BY_PHONE_QUERY, ORDERS_BY_EMAIL_QUERY } from '@/lib/shopify/queries'
 import { normalizePhone } from '@/lib/user-identifier'
 
 export const dynamic = 'force-dynamic'
@@ -41,6 +41,7 @@ type OrderNode = {
   createdAt: string
   displayFulfillmentStatus: string | null
   displayFinancialStatus: string | null
+  paymentGatewayNames?: string[] | null
   totalPriceSet: { shopMoney: { amount: string; currencyCode: string } }
   fulfillments?: FulfillmentNode[] | { edges?: Array<{ node: FulfillmentNode }> }
   customer: {
@@ -125,6 +126,76 @@ function getDeliveryStatus(order: OrderNode): string {
   return ''
 }
 
+type CustomersQueryResponse = {
+  customers: {
+    edges: Array<{
+      node: {
+        id: string
+        phone: string | null
+        defaultPhoneNumber?: { phoneNumber: string } | null
+      }
+    }>
+  }
+}
+
+const ORDERS_CACHE_TTL_MS = 60_000
+const ordersCache = new Map<string, { expires: number; body: { orders: unknown[] } }>()
+
+function phoneVariants(normalized: string): string[] {
+  const last10 = normalized.slice(-10)
+  const variants = new Set<string>()
+  if (last10) {
+    variants.add(last10)
+    variants.add(`91${last10}`)
+    variants.add(`+91${last10}`)
+    variants.add(`0${last10}`)
+  }
+  if (normalized) {
+    variants.add(normalized)
+    variants.add(`+${normalized}`)
+  }
+  return [...variants]
+}
+
+function shopifyPhoneOrderQuery(normalized: string): string {
+  const clause = phoneVariants(normalized)
+    .map((value) => `phone:"${value.replace(/"/g, '')}"`)
+    .join(' OR ')
+  return `status:any AND (${clause})`
+}
+
+function shopifyCustomerPhoneQuery(normalized: string): string {
+  return phoneVariants(normalized)
+    .map((value) => `phone:"${value.replace(/"/g, '')}"`)
+    .join(' OR ')
+}
+
+function numericShopifyId(gid: string): string {
+  const parts = gid.split('/')
+  return parts[parts.length - 1] || gid
+}
+
+async function fetchOrderPages(searchQuery: string, maxPages: number, pageSize = 50): Promise<OrderNode[]> {
+  const collected: OrderNode[] = []
+  let cursor: string | null = null
+  for (let page = 0; page < maxPages; page++) {
+    const data: OrdersQueryResponse = await shopifyAdminFetch<OrdersQueryResponse>({
+      query: ORDERS_BY_EMAIL_QUERY,
+      variables: {
+        query: searchQuery,
+        first: pageSize,
+        after: cursor,
+      },
+    })
+    const nodes: OrderNode[] = data.orders.edges.map((edge: { node: OrderNode }) => edge.node)
+    collected.push(...nodes)
+    const pageInfo: { hasNextPage: boolean; endCursor: string | null } | undefined = data.orders.pageInfo
+    if (!pageInfo?.hasNextPage || !pageInfo.endCursor || nodes.length === 0) break
+    cursor = pageInfo.endCursor
+  }
+  return collected
+}
+
 function orderToResult(order: OrderNode) {
   const fulfillments = getFulfillmentsList(order)
   const tracking = getTrackingFromFulfillments(fulfillments)
@@ -137,6 +208,7 @@ function orderToResult(order: OrderNode) {
     createdAt: order.createdAt,
     status: order.displayFulfillmentStatus || 'pending',
     financialStatus: order.displayFinancialStatus || 'pending',
+    paymentGatewayNames: order.paymentGatewayNames || [],
     totalAmount: parseFloat(order.totalPriceSet.shopMoney.amount),
     currencyCode: order.totalPriceSet.shopMoney.currencyCode,
     contactPhone:
@@ -242,15 +314,14 @@ export async function GET(request: NextRequest) {
     }
 
     try {
-      console.log(`🔍 Fetching orders for phone: ${phone}`)
+      const cacheKey = normalizedUserPhone.slice(-10) || normalizedUserPhone
+      const cached = cacheKey ? ordersCache.get(cacheKey) : null
+      if (cached && cached.expires > Date.now()) {
+        console.log(`⚡ Orders cache hit for ${phone} (${cached.body.orders.length})`)
+        return NextResponse.json(cached.body)
+      }
 
-      // Fetch recent orders with pagination and filter by phone
-      const PAGE_SIZE = 100
-      const MAX_PAGES = 10 // cap at 1000 orders to avoid long runs
-      let byPhone: OrderNode[] = []
-      let cursor: string | null = null
-      let pageCount = 0
-      let lastRecentPage: OrdersQueryResponse['orders'] | null = null
+      console.log(`🔍 Fetching orders for phone: ${phone}`)
 
       const filterByPhone = (nodes: OrderNode[]) =>
         nodes.filter((order) => {
@@ -269,32 +340,38 @@ export async function GET(request: NextRequest) {
           )
         })
 
-      while (pageCount < MAX_PAGES) {
-        const recentData: OrdersQueryResponse = await shopifyAdminFetch<OrdersQueryResponse>({
-          query: ORDERS_BY_EMAIL_QUERY,
-          variables: {
-            query: 'status:any',
-            first: PAGE_SIZE,
-            after: cursor,
-          },
-        })
-        lastRecentPage = recentData.orders
-        const nodes = recentData.orders.edges.map((edge: { node: OrderNode }) => edge.node)
-        const matches = filterByPhone(nodes)
-        byPhone = byPhone.concat(matches)
-        pageCount += 1
-        const pageInfo: { hasNextPage: boolean; endCursor: string | null } | undefined =
-          recentData.orders.pageInfo
-        const hasNextPage = pageInfo?.hasNextPage === true && pageInfo?.endCursor
-        if (!hasNextPage || nodes.length === 0) break
-        cursor = pageInfo!.endCursor
+      const phoneQuery = shopifyPhoneOrderQuery(normalizedUserPhone)
+      const customerQuery = shopifyCustomerPhoneQuery(normalizedUserPhone)
+
+      const [phoneSearchNodes, customersData] = await Promise.all([
+        fetchOrderPages(phoneQuery, 2, 50),
+        shopifyAdminFetch<CustomersQueryResponse>({
+          query: CUSTOMERS_BY_PHONE_QUERY,
+          variables: { query: customerQuery, first: 10 },
+        }).catch((err: unknown) => {
+          console.warn('Customer phone lookup failed:', err)
+          return { customers: { edges: [] } } as CustomersQueryResponse
+        }),
+      ])
+
+      const customerIds = customersData.customers.edges.map((edge) => numericShopifyId(edge.node.id))
+      const customerOrderPages = await Promise.all(
+        customerIds.map((id) => fetchOrderPages(`status:any AND customer_id:${id}`, 2, 50))
+      )
+
+      let byPhone = filterByPhone([
+        ...phoneSearchNodes,
+        ...customerOrderPages.flat(),
+      ])
+
+      if (byPhone.length === 0) {
+        console.log('📱 Phone index miss — scanning recent orders (max 2 pages)')
+        const recent = await fetchOrderPages('status:any', 2, 100)
+        byPhone = filterByPhone(recent)
       }
 
-      if (byPhone.length > 0) {
-        console.log(`📱 Found ${byPhone.length} order(s) by phone (scanned ${pageCount} page(s))`)
-      }
+      console.log(`📱 Found ${byPhone.length} order(s) by phone`)
 
-      // Dedupe by order id, sort by createdAt desc
       const seen = new Set<string>()
       const merged = byPhone
         .filter((order) => {
@@ -305,22 +382,13 @@ export async function GET(request: NextRequest) {
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 
       const filteredOrders = merged.map(orderToResult)
-
-      if (filteredOrders.length === 0 && (lastRecentPage?.edges.length ?? 0) > 0) {
-        lastRecentPage!.edges.slice(0, 5).forEach((edge: { node: OrderNode }) => {
-          const o = edge.node
-          const phones = [
-            o.phone,
-            o.shippingAddress?.phone ?? null,
-            o.customer?.phone ?? null,
-            o.customer?.defaultPhoneNumber?.phoneNumber ?? null,
-          ].filter(Boolean)
-          console.log(`  [debug] ${o.name}: email=${o.email ?? o.customer?.email ?? 'null'}, phones=${JSON.stringify(phones)}`)
-        })
+      const body = { orders: filteredOrders }
+      if (cacheKey) {
+        ordersCache.set(cacheKey, { expires: Date.now() + ORDERS_CACHE_TTL_MS, body })
       }
 
       console.log(`✅ Returning ${filteredOrders.length} orders (phone: ${byPhone.length})`)
-      return NextResponse.json({ orders: filteredOrders })
+      return NextResponse.json(body)
     } catch (shopifyError: any) {
       console.error('❌ Error fetching orders from Shopify:', shopifyError)
       console.error('Error details:', shopifyError.message)

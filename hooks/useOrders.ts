@@ -19,6 +19,7 @@ interface ApiOrder {
   createdAt: string
   status: string
   financialStatus: string
+  paymentGatewayNames?: string[]
   totalAmount: number
   currencyCode: string
   contactPhone: string | null
@@ -92,6 +93,51 @@ interface UseOrdersResult {
   loadMore: () => void
 }
 
+type OrdersPayload = {
+  orders: ApiOrder[]
+  pageInfo?: { hasNextPage: boolean; endCursor: string | null }
+}
+
+const CLIENT_CACHE_TTL_MS = 45_000
+let clientOrdersCache: { token: string; at: number; payload: OrdersPayload } | null = null
+let clientOrdersInflight: Promise<OrdersPayload> | null = null
+
+async function requestOrders(token: string): Promise<OrdersPayload> {
+  if (
+    clientOrdersCache &&
+    clientOrdersCache.token === token &&
+    Date.now() - clientOrdersCache.at < CLIENT_CACHE_TTL_MS
+  ) {
+    return clientOrdersCache.payload
+  }
+
+  if (clientOrdersInflight) return clientOrdersInflight
+
+  clientOrdersInflight = fetch('/api/orders', {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+  })
+    .then(async (res) => {
+      if (res.status === 401) {
+        const err = new Error('Not authenticated')
+        ;(err as Error & { status?: number }).status = 401
+        throw err
+      }
+      const data = (await res.json()) as OrdersPayload
+      const payload = {
+        orders: data.orders || [],
+        pageInfo: data.pageInfo || { hasNextPage: false, endCursor: null },
+      }
+      clientOrdersCache = { token, at: Date.now(), payload }
+      return payload
+    })
+    .finally(() => {
+      clientOrdersInflight = null
+    })
+
+  return clientOrdersInflight
+}
+
 export function useOrders(): UseOrdersResult {
   const { getIdToken } = useAuth()
   const [orders, setOrders] = useState<Order[]>([])
@@ -121,38 +167,37 @@ export function useOrders(): UseOrdersResult {
         return
       }
 
-      const url = new URL('/api/orders', window.location.origin)
       if (after) {
+        const url = new URL('/api/orders', window.location.origin)
         url.searchParams.set('cursor', after)
-      }
-
-      const res = await fetch(url.toString(), {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      if (res.status === 401) {
-        setOrders([])
-        setRawOrders([])
-        setHasNextPage(false)
-        setCursor(null)
-        setError('Not authenticated')
+        const res = await fetch(url.toString(), {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (res.status === 401) {
+          setOrders([])
+          setRawOrders([])
+          setHasNextPage(false)
+          setCursor(null)
+          setError('Not authenticated')
+          return
+        }
+        const data = (await res.json()) as OrdersPayload
+        const apiOrders = data.orders || []
+        const mapped = apiOrders.map(mapApiOrderToOrder)
+        const pageInfo = data.pageInfo || { hasNextPage: false, endCursor: null }
+        setOrders((prev) => [...prev, ...mapped])
+        setRawOrders((prev) => [...prev, ...apiOrders])
+        setHasNextPage(!!pageInfo.hasNextPage)
+        setCursor(pageInfo.endCursor || null)
         return
       }
 
-      const data = await res.json()
-      const apiOrders: ApiOrder[] = data.orders || []
-      const mapped = apiOrders.map(mapApiOrderToOrder)
-      const pageInfo = data.pageInfo || { hasNextPage: false, endCursor: null }
-
-      if (after) {
-        setOrders((prev) => [...prev, ...mapped])
-        setRawOrders((prev) => [...prev, ...apiOrders])
-      } else {
-        setOrders(mapped)
-        setRawOrders(apiOrders)
-      }
-
+      const payload = await requestOrders(token)
+      const apiOrders = payload.orders || []
+      const pageInfo = payload.pageInfo || { hasNextPage: false, endCursor: null }
+      setOrders(apiOrders.map(mapApiOrderToOrder))
+      setRawOrders(apiOrders)
       setHasNextPage(!!pageInfo.hasNextPage)
       setCursor(pageInfo.endCursor || null)
     } catch (err: any) {

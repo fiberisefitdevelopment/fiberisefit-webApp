@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import Image from 'next/image'
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,10 +9,16 @@ import {
   Star,
   ShieldCheck,
   Truck,
-  Award,
+  Gift,
+  Info,
+  ShoppingCart,
+  ArrowRight,
+  RotateCcw,
+  Users,
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
-import PaymentIcons from '@/components/PaymentIcons'
+import Image from 'next/image'
+import { shopifyDisplayUrl } from '@/lib/shopify-image'
 import PackageDurationSelector, {
   PackageOption,
 } from '@/components/PackageDurationSelector'
@@ -23,13 +28,14 @@ import {
 } from '@/lib/starter-pack-hero'
 import { trackInitiateCheckout, trackViewContent } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
-import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
+import { launchGokwikCheckout } from '@/lib/gokwik'
 import SlidingImageGallery from '@/components/SlidingImageGallery'
-import ResultsTimeline from '@/components/sections/ResultsTimeline'
 import MoneyBackGuarantee from '@/components/sections/MoneyBackGuarantee'
+import ResultsTimeline from '@/components/sections/ResultsTimeline'
 import OfferBenefitsSection from '@/components/sections/OfferBenefitsSection'
 import AssortedFlavourChips from '@/components/AssortedFlavourChips'
 import { formatInr } from '@/lib/utils'
+import { useComboCelebrationTrigger } from '@/hooks/useComboCelebrationTrigger'
 
 const ProductPageLowerSections = dynamic(
   () => import('@/components/sections/ProductPageLowerSections'),
@@ -165,6 +171,88 @@ const PACK_STORIES: Record<
   },
 }
 
+const STARTER_COMBO_CODE = 'FITCOMBO'
+const STARTER_COMBO_MIN_QTY = 2
+const STARTER_COMBO_PERCENT = 5
+
+function BenefitIcon({
+  name,
+  className,
+}: {
+  name: 'digestion' | 'weight' | 'full' | 'research'
+  className?: string
+}) {
+  const common = {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.7,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    className,
+    'aria-hidden': true as const,
+  }
+  if (name === 'digestion') {
+    return (
+      <svg {...common}>
+        <path d="M8 4c-2.2 0-4 1.8-4 4v1.2c0 1.5.8 2.8 2.1 3.5L8 13.8v2.4c0 1.9 1.6 3.5 3.5 3.5h.2c1.6 0 3-1 3.5-2.5l.4-1.1c.4-1.1 1.4-1.8 2.6-1.8H20" />
+        <path d="M16 4c2 0 3.8 1.6 3.9 3.6.1 2.2-1.6 4-3.8 4.2-1.4.1-2.6.8-3.3 2" />
+      </svg>
+    )
+  }
+  if (name === 'weight') {
+    return (
+      <svg {...common}>
+        <path d="M7 20h10" />
+        <path d="M8.5 20a6.5 6.5 0 1 1 7 0" />
+        <circle cx="12" cy="13.2" r="1.2" fill="currentColor" stroke="none" />
+        <path d="M12 13.2 14.2 9.8" />
+      </svg>
+    )
+  }
+  if (name === 'full') {
+    return (
+      <svg {...common}>
+        <path d="M13 3 5 14h7l-1 7 8-11h-7l1-7Z" />
+      </svg>
+    )
+  }
+  return (
+    <svg {...common}>
+      <path d="M12 20s-6-3.4-6-8.2C6 8.6 8.2 7 10 7c1.1 0 2.1.5 2.7 1.3C13.3 7.5 14.3 7 15.4 7c1.8 0 4 1.6 4 4.8C19.4 16.6 12 20 12 20Z" />
+      <path d="M12 8.2C11.2 6.2 9.6 4.6 8 4c.2 2.2 1.5 3.8 4 4.2Z" />
+      <path d="M12 8.2C12.8 6.2 14.4 4.6 16 4c-.2 2.2-1.5 3.8-4 4.2Z" />
+    </svg>
+  )
+}
+
+const BENEFIT_STRIP = [
+  { icon: 'digestion' as const, label: 'Supports Better Digestion' },
+  { icon: 'weight' as const, label: 'Helps Manage Weight' },
+  { icon: 'full' as const, label: 'Keeps You Full for Longer' },
+  { icon: 'research' as const, label: 'Backed by Research' },
+]
+
+function BenefitStrip() {
+  return (
+    <div className="grid grid-cols-4 rounded-xl bg-[#EAF5EE]">
+      {BENEFIT_STRIP.map((item, index) => (
+        <div
+          key={item.label}
+          className={`flex flex-col items-center px-1 py-1.5 text-center sm:px-2 sm:py-3.5 ${
+            index > 0 ? 'border-l border-[#C8DFD0]' : ''
+          }`}
+        >
+          <BenefitIcon name={item.icon} className="h-5 w-5 text-[#2F7A4F] sm:h-7 sm:w-7" />
+          <p className="mt-1 text-[8px] font-semibold leading-snug text-[#2F7A4F] sm:mt-1.5 sm:text-[11px]">
+            {item.label}
+          </p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const galleryCache: Record<string, string[]> = {}
 
 function shopifyGalleryFor(handle: string, urls: string[]): string[] {
@@ -189,7 +277,6 @@ export default function SpecialOfferPage({
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [imageError, setImageError] = useState<Record<string, boolean>>({})
   const [quantity, setQuantity] = useState(1)
-  const [expandedAccordion, setExpandedAccordion] = useState<string | null>(null)
   const [isCheckingOut, setIsCheckingOut] = useState(false)
   const [galleryAutoPlay, setGalleryAutoPlay] = useState(true)
   const [shopifyDescriptionHtml, setShopifyDescriptionHtml] = useState<Record<string, string>>(
@@ -199,14 +286,15 @@ export default function SpecialOfferPage({
     () => ({ ...galleryCache, ...initialImages })
   )
   const heroRef = useRef<HTMLDivElement>(null)
-  const ctaSectionRef = useRef<HTMLDivElement>(null)
+  const buyNowRef = useRef<HTMLButtonElement>(null)
   const [showStickyCtas, setShowStickyCtas] = useState(false)
   const [reviewStats, setReviewStats] = useState<{ averageRating: number; totalCount: number }>({
     averageRating: 4.8,
     totalCount: 0,
   })
-  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
   const galleryTouchStartX = useRef<number | null>(null)
+  const comboEligible = selectedPackage.id === 'starter' && quantity >= STARTER_COMBO_MIN_QTY
+  useComboCelebrationTrigger(comboEligible)
 
   useEffect(() => {
     let cancelled = false
@@ -263,6 +351,17 @@ export default function SpecialOfferPage({
     }
   }, [])
 
+  useEffect(() => {
+    const el = buyNowRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setShowStickyCtas(!entry.isIntersecting),
+      { threshold: 0.15 }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
   const handleSelectPackage = (pkg: PackageOption) => {
     setSelectedPackage(pkg)
     setSelectedImageIndex(0)
@@ -270,20 +369,11 @@ export default function SpecialOfferPage({
     setGalleryAutoPlay(true)
   }
 
-  useEffect(() => {
-    const el = ctaSectionRef.current
-    if (!el) return
-    const observer = new IntersectionObserver(
-      ([entry]) => setShowStickyCtas(!entry.isIntersecting),
-      { threshold: 0 }
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-
   const images = shopifyGalleryFor(
     selectedPackage.handle,
-    shopifyImagesByHandle[selectedPackage.handle] || []
+    (shopifyImagesByHandle[selectedPackage.handle] || []).length > 0
+      ? shopifyImagesByHandle[selectedPackage.handle]
+      : selectedPackage.images
   )
   const galleryImage = images[0] || selectedPackage.image
 
@@ -317,57 +407,53 @@ export default function SpecialOfferPage({
     if (isCheckingOut) return
     const pack = selectedPackage
     const currentQuantity = quantity
-    void requireVerifiedPhone({
-      orderLabel: `FYBER ${pack.name}`,
-      orderTotal: pack.price * currentQuantity,
-      onVerified: async (token, phoneDigits) => {
-        setIsCheckingOut(true)
-        try {
-          const response = await fetch('/api/checkout/create', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: JSON.stringify({
-              items: [
-                {
-                  id: pack.variantId,
-                  quantity: currentQuantity,
-                  flavor: 'Assorted Flavours',
-                },
-              ],
-              ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
-              ...openAiCheckoutFields(),
-            }),
-          })
-          const data = await response.json().catch(() => ({}))
-          if (!response.ok || !data.checkoutUrl) {
-            throw new Error(data.error || 'Failed to start checkout')
-          }
-
-          trackInitiateCheckout(
-            [
+    void (async () => {
+      setIsCheckingOut(true)
+      try {
+        const response = await fetch('/api/checkout/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: [
               {
-                contentName: `FYBER ${pack.name}`,
-                contentIds: [pack.shopifyId, pack.variantId],
-                value: pack.price * currentQuantity,
+                id: pack.variantId,
                 quantity: currentQuantity,
+                flavor: 'Assorted Flavours',
               },
             ],
-            pack.price * currentQuantity
-          )
-          window.location.href = data.checkoutUrl
-        } catch (error) {
-          setIsCheckingOut(false)
-          throw error
+            ...(pack.id === 'starter' && currentQuantity >= STARTER_COMBO_MIN_QTY
+              ? { discountCode: STARTER_COMBO_CODE }
+              : {}),
+            ...openAiCheckoutFields(),
+          }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || (!data.checkoutUrl && !data.cartId)) {
+          throw new Error(data.error || 'Failed to start checkout')
         }
-      },
-    })
-  }
 
-  const toggleAccordion = (id: string) => {
-    setExpandedAccordion(expandedAccordion === id ? null : id)
+        trackInitiateCheckout(
+          [
+            {
+              contentName: `FYBER ${pack.name}`,
+              contentIds: [pack.shopifyId, pack.variantId],
+              value: pack.price * currentQuantity,
+              quantity: currentQuantity,
+            },
+          ],
+          pack.price * currentQuantity
+        )
+        await launchGokwikCheckout({
+          cartId: data.cartId,
+          checkoutUrl: data.checkoutUrl,
+        })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Failed to start checkout'
+        alert(message)
+      } finally {
+        setIsCheckingOut(false)
+      }
+    })()
   }
 
   const goToGalleryImage = (direction: 'next' | 'prev') => {
@@ -388,7 +474,8 @@ export default function SpecialOfferPage({
       images={gallerySources}
       index={selectedImageIndex}
       alt={`FYBER ${selectedPackage.name} - Assorted Flavours`}
-      padClassName="md:p-8"
+      padClassName=""
+      frameClassName="bg-[#F3EEE6]"
       unoptimized
       sizes="(max-width: 768px) 100vw, 50vw"
       onImageError={(imageIndex) =>
@@ -445,12 +532,15 @@ export default function SpecialOfferPage({
   }
 
   const displayServings =
-    selectedPackage.id === 'starter' ? 7 : selectedPackage.id === 'ultimate' ? 90 : 30
+    selectedPackage.id === 'starter'
+      ? 7
+      : selectedPackage.id === 'ultimate'
+        ? 90
+        : 30
   const packStory = PACK_STORIES[selectedPackage.id]
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#faf8f5] pt-[5.5rem]">
-      {/* Top Banner Notice */}
+    <div className="min-h-screen overflow-x-hidden bg-[#faf8f5] pt-[4.75rem]">
       <div className="hidden md:block bg-[#187254] text-white py-2.5 px-4 text-center text-xs sm:text-sm font-semibold tracking-wider uppercase">
         <span className="inline-block w-2 h-2 rounded-full bg-emerald-300 mr-2 animate-pulse" />
         {lockedPackageId === 'transformation'
@@ -458,14 +548,13 @@ export default function SpecialOfferPage({
           : 'Exclusive Offer • 7, 30 & 90 Days Supply • Assorted Flavours'}
       </div>
 
-      {/* Hero Section */}
-      <div ref={heroRef} className="bg-white">
-        <div className="mx-auto max-w-[1600px] pb-4 lg:px-8 md:pb-6">
+      <div ref={heroRef} className="bg-white md:mt-6">
+        <div className="mx-auto max-w-[1600px] pb-0 lg:px-8 md:pb-6">
           <div className="flex flex-col gap-0 lg:flex-row lg:items-start">
-            <div className="order-1 flex w-full gap-4 lg:sticky lg:top-[5.5rem] lg:w-1/2 lg:max-h-[calc(100vh-6.5rem)] lg:pr-6 lg:self-start">
+            <div className="order-1 flex w-full flex-col gap-3 lg:sticky lg:top-[5.5rem] lg:w-1/2 lg:max-h-[calc(100vh-6.5rem)] lg:pr-6 lg:self-start">
               <div className="flex-1 relative bg-transparent rounded-none sm:rounded-lg overflow-hidden max-md:w-full">
                 <div
-                  className="relative aspect-square w-full max-h-[min(100vw,calc(100vh-6.5rem))] overflow-hidden touch-pan-y select-none lg:max-h-[calc(100vh-6.5rem)]"
+                  className="relative aspect-square w-full overflow-hidden touch-pan-y select-none lg:max-h-[min(100%,calc(100vh-11rem))]"
                   {...galleryPressHandlers}
                 >
                   {renderGallery()}
@@ -480,7 +569,7 @@ export default function SpecialOfferPage({
                           goToGalleryImage('prev')
                           window.setTimeout(() => setGalleryAutoPlay(true), GALLERY_AUTO_MS)
                         }}
-                        className="absolute left-2 sm:left-4 top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-white/90 p-2 text-black shadow-md transition-all hover:bg-white active:scale-95 md:flex"
+                        className="absolute left-2 sm:left-3 top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-white/90 p-2 text-black shadow-md transition-all hover:bg-white active:scale-95 md:flex"
                         aria-label="Previous image"
                       >
                         <ChevronLeft className="w-5 h-5" />
@@ -494,7 +583,7 @@ export default function SpecialOfferPage({
                           goToGalleryImage('next')
                           window.setTimeout(() => setGalleryAutoPlay(true), GALLERY_AUTO_MS)
                         }}
-                        className="absolute right-2 sm:right-4 top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-white/90 p-2 text-black shadow-md transition-all hover:bg-white active:scale-95 md:flex"
+                        className="absolute right-2 sm:right-3 top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-white/90 p-2 text-black shadow-md transition-all hover:bg-white active:scale-95 md:flex"
                         aria-label="Next image"
                       >
                         <ChevronRight className="w-5 h-5" />
@@ -503,47 +592,93 @@ export default function SpecialOfferPage({
                   )}
                 </div>
               </div>
+              {images.length > 1 && (
+                <div className="flex w-full gap-1.5 pb-1 sm:gap-2">
+                  {images.map((src, index) => (
+                    <button
+                      key={`${src}-${index}`}
+                      type="button"
+                      onClick={() => {
+                        setGalleryAutoPlay(false)
+                        setSelectedImageIndex(index)
+                        window.setTimeout(() => setGalleryAutoPlay(true), GALLERY_AUTO_MS)
+                      }}
+                      className={`relative aspect-square min-w-0 flex-1 overflow-hidden rounded-lg border-2 transition-colors ${
+                        selectedImageIndex === index
+                          ? 'border-black'
+                          : 'border-transparent hover:border-gray-400'
+                      }`}
+                      aria-label={`View image ${index + 1}`}
+                      aria-current={selectedImageIndex === index}
+                    >
+                      <Image
+                        src={shopifyDisplayUrl(src)}
+                        alt=""
+                        fill
+                        sizes="72px"
+                        unoptimized
+                        className="object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {/* RIGHT COLUMN: Details & Duration Selector */}
-            <div className="order-2 w-full lg:w-1/2 min-w-0 px-4 sm:px-6 lg:px-0 lg:pl-6 pt-4 md:pt-8 lg:pt-0 space-y-4 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto overflow-x-hidden max-md:overflow-x-clip lg:pr-2 scrollbar-hide">
-              
-              {/* Product Type & Title */}
-              <div>
-                <h1 className="mb-2">
-                  <span className="block text-4xl md:text-2xl uppercase tracking-wider text-[#187254] font-semibold">
-                    FYBER
-                  </span>
-                  <span className="block text-xl sm:text-2xl md:text-3xl font-light text-gray-900 tracking-tight mt-0.5">
-                    Weight Management Solution
-                  </span>
-                  <span className="sr-only">{selectedPackage.name}</span>
-                </h1>
-
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-0.5">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <Star
-                        key={i}
-                        className={`w-4 h-4 ${
-                          i <= Math.round(reviewStats.averageRating)
-                            ? 'fill-amber-400 text-amber-400'
-                            : 'text-gray-300'
-                        }`}
-                        aria-hidden
-                      />
-                    ))}
+            <div className="order-2 w-full lg:w-1/2 min-w-0 px-3 sm:px-6 lg:px-0 lg:pl-6 pt-3 md:pt-8 lg:pt-4 space-y-2 lg:space-y-4 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto overflow-x-hidden max-md:overflow-x-clip lg:pr-2 scrollbar-hide">
+              <div className="rounded-2xl border border-[#EEEAE3] bg-white p-2.5 shadow-[0_1px_8px_rgba(40,40,40,0.04)] sm:p-4">
+                <div className="flex items-start justify-between gap-2 sm:gap-4">
+                  <div className="min-w-0">
+                    <h1 className="min-w-0">
+                      <span className="block text-[11px] font-bold uppercase tracking-[0.18em] text-[#2F7A4F] sm:text-[15px]">
+                        FYBER
+                      </span>
+                      <span className="mt-0.5 block text-[17px] font-extrabold leading-[1.15] tracking-tight text-[#171717] sm:text-[26px]">
+                        Weight Management Solution
+                      </span>
+                      <span className="sr-only">{selectedPackage.name}</span>
+                    </h1>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })
+                      }
+                      className="mt-1.5 flex items-center gap-1.5 hover:opacity-80 sm:mt-2"
+                      aria-label="Scroll to reviews"
+                    >
+                      <span className="flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((i) => (
+                          <Star
+                            key={i}
+                            className="h-3.5 w-3.5 fill-amber-400 text-amber-400 sm:h-4 sm:w-4"
+                            aria-hidden
+                          />
+                        ))}
+                      </span>
+                      <span className="text-xs font-bold text-[#171717] sm:text-sm">
+                        {(reviewStats.totalCount > 0 ? reviewStats.averageRating : 4.3).toFixed(1)}
+                      </span>
+                      <span className="text-xs text-[#6B6B6B] sm:text-sm">
+                        (
+                        {(reviewStats.totalCount > 0
+                          ? reviewStats.totalCount
+                          : 5418
+                        ).toLocaleString('en-IN')}{' '}
+                        reviews)
+                      </span>
+                    </button>
                   </div>
-                  <span className="text-sm font-bold text-gray-900">
-                    {reviewStats.averageRating.toFixed(1)}
-                  </span>
-                  <span className="text-xs text-gray-500">
-                    {reviewStats.totalCount === 0
-                      ? 'No reviews yet'
-                      : `(${reviewStats.totalCount} ${
-                          reviewStats.totalCount === 1 ? 'review' : 'reviews'
-                        })`}
-                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5 rounded-xl border border-[#D7E8DC] bg-[#EAF5EE] px-2 py-1.5 sm:gap-2 sm:px-3.5 sm:py-2.5">
+                    <Users className="h-4 w-4 text-[#2F7A4F] sm:h-6 sm:w-6" strokeWidth={1.8} />
+                    <p className="text-[9px] font-semibold leading-tight text-[#2F7A4F] sm:text-[12px]">
+                      Trusted by
+                      <br />
+                      50,000+ Customers
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2 sm:mt-4">
+                  <BenefitStrip />
                 </div>
               </div>
 
@@ -584,219 +719,202 @@ export default function SpecialOfferPage({
                   </div>
                 </div>
               )}
-              <AssortedFlavourChips />
+              <AssortedFlavourChips variant="offer" />
 
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex h-11 items-center border border-gray-300 rounded-xl bg-white px-1 flex-shrink-0">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="flex h-11 shrink-0 items-center rounded-full border border-[#E4E4E4] bg-white px-1">
                   <button
                     type="button"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="flex h-full items-center px-3 text-gray-600 hover:text-black transition-colors"
+                    className="flex h-full items-center px-3 text-[#6B6B6B] hover:text-black"
                     aria-label="Decrease quantity"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
-                  <span className="px-2 text-sm font-extrabold text-black min-w-[2rem] text-center">
+                  <span className="min-w-[1.5rem] text-center text-sm font-bold text-[#171717]">
                     {quantity}
                   </span>
                   <button
                     type="button"
                     onClick={() => setQuantity(quantity + 1)}
-                    className="flex h-full items-center px-3 text-gray-600 hover:text-black transition-colors"
+                    className="flex h-full items-center px-3 text-[#6B6B6B] hover:text-black"
                     aria-label="Increase quantity"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
-                <PaymentIcons
-                  className="justify-end min-w-0 flex-nowrap"
-                  iconClassName="w-11 h-7 sm:w-12 sm:h-8 object-contain flex-shrink-0"
-                />
+                {selectedPackage.id === 'starter' ? (
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((current) => Math.max(current, STARTER_COMBO_MIN_QTY))}
+                    className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border px-3 py-2 text-left transition-colors ${
+                      comboEligible
+                        ? 'border-[#187254]/25 bg-[#EAF6F0]'
+                        : 'border-[#F3E2B8] bg-[#FBF4E3]'
+                    }`}
+                    title={`${STARTER_COMBO_PERCENT}% extra off with code ${STARTER_COMBO_CODE} on ${STARTER_COMBO_MIN_QTY} starter packs`}
+                  >
+                    <Gift
+                      className={`h-4 w-4 shrink-0 ${comboEligible ? 'text-[#187254]' : 'text-[#C48A2A]'}`}
+                      strokeWidth={1.75}
+                    />
+                    <span
+                      className={`min-w-0 flex-1 truncate text-[12px] font-semibold sm:text-[13px] ${
+                        comboEligible ? 'text-[#187254]' : 'text-[#6A4A16]'
+                      }`}
+                    >
+                      {comboEligible ? (
+                        <>
+                          Coupon applied
+                          <span className="ml-1 font-bold">{STARTER_COMBO_CODE}</span>
+                        </>
+                      ) : (
+                        <>
+                          Buy 2 Packs & Get Extra {STARTER_COMBO_PERCENT}% OFF
+                          <span className="ml-1 font-bold text-[#2F7A4F]">{STARTER_COMBO_CODE}</span>
+                        </>
+                      )}
+                    </span>
+                    <Info
+                      className={`h-4 w-4 shrink-0 ${comboEligible ? 'text-[#187254]' : 'text-[#C48A2A]'}`}
+                      strokeWidth={1.75}
+                    />
+                  </button>
+                ) : (
+                  <div className="min-w-0 flex-1" />
+                )}
               </div>
 
-              {/* Quantity Selector + CTAs */}
-              <div ref={ctaSectionRef} className="space-y-3">
+              <div className="space-y-3">
                 <button
+                  ref={buyNowRef}
                   type="button"
                   onClick={handleBuyNow}
                   disabled={isCheckingOut}
-                  className="w-full py-3.5 px-6 rounded-xl font-extrabold text-sm uppercase tracking-widest bg-gradient-to-r from-[#2b5844] to-[#1f4031] text-white hover:opacity-95 transition-all shadow-sm active:scale-[0.99] disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#1F5C3F] py-3.5 text-[14px] font-semibold text-white hover:bg-[#174A33] disabled:opacity-60"
                 >
-                  {isCheckingOut ? 'Redirecting to Checkout...' : 'Buy Now • Instant Checkout'}
+                  {isCheckingOut ? (
+                    'Redirecting to Checkout...'
+                  ) : (
+                    <>
+                      <ShoppingCart className="h-4 w-4" />
+                      Buy Now · Instant Checkout
+                      <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
                 </button>
-                <div className="grid grid-cols-3 gap-2 py-3 border-y border-gray-200/80 text-center">
+                <div className="grid grid-cols-3 gap-2 py-1 text-center">
                   <div className="flex flex-col items-center">
-                    <Truck className="w-5 h-5 text-gray-700 mb-1" />
-                    <span className="text-[11px] font-bold text-gray-800">Free Shipping</span>
-                    <span className="text-[10px] text-gray-500">PAN India Delivery</span>
+                    <Truck className="mb-1 h-5 w-5 text-[#2F7A4F]" strokeWidth={1.6} />
+                    <span className="text-[11px] font-bold text-[#171717]">Free Shipping</span>
+                    <span className="text-[10px] text-[#8A8A8A]">PAN India</span>
                   </div>
                   <div className="flex flex-col items-center">
-                    <ShieldCheck className="w-5 h-5 text-gray-700 mb-1" />
-                    <span className="text-[11px] font-bold text-gray-800">Natural Ingredients</span>
-                    <span className="text-[10px] text-gray-500">Non-Habit Forming</span>
+                    <ShieldCheck className="mb-1 h-5 w-5 text-[#2F7A4F]" strokeWidth={1.6} />
+                    <span className="text-[11px] font-bold text-[#171717]">Secure Payments</span>
+                    <span className="text-[10px] text-[#8A8A8A]">UPI · Cards · Net Banking</span>
                   </div>
                   <div className="flex flex-col items-center">
-                    <Award className="w-5 h-5 text-gray-700 mb-1" />
-                    <span className="text-[11px] font-bold text-gray-800">Clinically Studied</span>
-                    <span className="text-[10px] text-gray-500">GLP-1 Pathway Satiety</span>
+                    <RotateCcw className="mb-1 h-5 w-5 text-[#2F7A4F]" strokeWidth={1.6} />
+                    <span className="text-[11px] font-bold text-[#171717]">Easy Returns</span>
+                    <span className="text-[10px] text-[#8A8A8A]">Hassle-Free</span>
                   </div>
+                </div>
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F3E2B8] bg-[#FBF4E3] px-3 py-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Users className="h-8 w-8 shrink-0 text-[#C48A2A]" strokeWidth={1.5} />
+                    <p className="text-[12px] leading-snug text-[#6A4A16]">
+                      <span className="font-bold">Happy customers</span>
+                      <span className="block text-[11px]">on their weight wellness journey with FYBER</span>
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-right text-[11px] font-semibold text-[#6A4A16]">
+                    {reviewStats.averageRating.toFixed(1)}/5
+                    <span className="block font-normal text-[#8A8A8A]">
+                      ({reviewStats.totalCount} reviews)
+                    </span>
+                  </p>
                 </div>
               </div>
 
-              {packStory ? (
-                <section
-                  className="relative overflow-hidden rounded-2xl border border-[#187254]/15 bg-[#f7f4ee] p-5 shadow-[0_12px_32px_rgba(24,114,84,0.06)] sm:p-6"
-                  aria-labelledby="pack-description-heading"
-                >
-                  <span className="absolute inset-y-0 left-0 w-1.5 bg-[#187254]" aria-hidden />
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#187254]">
-                    {packStory.eyebrow}
-                  </p>
-                  <h3
-                    id="pack-description-heading"
-                    className="mt-1 text-lg font-semibold tracking-tight text-gray-900"
-                  >
-                    {packStory.title}
-                  </h3>
-                  <p className="mt-1 text-xs font-medium text-gray-500">
-                    {selectedPackage.duration} · {selectedPackage.servings} · Assorted flavours
-                  </p>
-                  <div className="mt-3 space-y-2.5 text-sm leading-relaxed text-gray-700">
-                    {packStory.body.map((paragraph) => (
-                      <p key={paragraph}>{paragraph}</p>
-                    ))}
-                  </div>
-                  <ul className="mt-4 flex flex-wrap gap-2">
-                    {packStory.highlights.map((item) => (
-                      <li
-                        key={item}
-                        className="rounded-full border border-[#187254]/20 bg-white px-3 py-1 text-[11px] font-semibold text-[#187254]"
+              <div className="relative -mx-3 flex flex-col gap-4 bg-[#F6EFE4] px-3 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:bg-transparent lg:px-0">
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-white to-[#F6EFE4] lg:hidden"
+                />
+                <div className="relative z-10 order-2 space-y-4">
+                  {packStory ? (
+                    <section
+                      className="relative z-10 overflow-hidden rounded-2xl border border-[#187254]/15 bg-[#f7f4ee] p-5 shadow-[0_12px_32px_rgba(24,114,84,0.06)] sm:p-6"
+                      aria-labelledby="pack-description-heading"
+                    >
+                      <span className="absolute inset-y-0 left-0 w-1.5 bg-[#187254]" aria-hidden />
+                      <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#187254]">
+                        {packStory.eyebrow}
+                      </p>
+                      <h3
+                        id="pack-description-heading"
+                        className="mt-1 text-lg font-semibold tracking-tight text-gray-900"
                       >
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-
-              {/* Accordions */}
-              <div className="space-y-2 pt-2 border-t border-gray-200">
-                {/* Accordion: What's in the Box */}
-                <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
-                  <button
-                    type="button"
-                    onClick={() => toggleAccordion('box')}
-                    className="w-full py-3.5 px-5 flex items-center justify-between text-left font-bold text-sm text-gray-900"
-                  >
-                    <span>What&apos;s Inside Your Pack</span>
-                    <Plus
-                      className={`w-4 h-4 transition-transform duration-300 ${
-                        expandedAccordion === 'box' ? 'rotate-45 text-black' : 'text-gray-500'
-                      }`}
-                    />
-                  </button>
-                  {expandedAccordion === 'box' && (
-                    <div className="px-5 pb-4 text-xs text-gray-600 space-y-2 leading-relaxed border-t border-gray-100 pt-3">
-                      <p>
-                        <strong>Duration:</strong> {selectedPackage.duration}
+                        {packStory.title}
+                      </h3>
+                      <p className="mt-1 text-xs font-medium text-gray-500">
+                        {selectedPackage.duration} · {selectedPackage.servings} · Assorted flavours
                       </p>
-                      <p>
-                        <strong>Total Servings:</strong> {selectedPackage.servings}
-                      </p>
-                      <p>
-                        <strong>Flavour:</strong> Assorted Flavours (Unflavored, Lemon & Watermelon)
-                      </p>
-                      {selectedPackage.id === 'ultimate' && (
-                        <p className="text-emerald-700 font-semibold">
-                          🎁 Includes 1x Free LYTE Smart Fitness Band with Bluetooth sync & habit tracking!
-                        </p>
-                      )}
-                    </div>
-                  )}
+                      <div className="mt-3 space-y-2.5 text-sm leading-relaxed text-gray-700">
+                        {packStory.body.map((paragraph) => (
+                          <p key={paragraph}>{paragraph}</p>
+                        ))}
+                      </div>
+                      <ul className="mt-4 flex flex-wrap gap-2">
+                        {packStory.highlights.map((item) => (
+                          <li
+                            key={item}
+                            className="rounded-full border border-[#187254]/20 bg-white px-3 py-1 text-[11px] font-semibold text-[#187254]"
+                          >
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
                 </div>
 
-                {/* Accordion: How it works */}
-                <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
-                  <button
-                    type="button"
-                    onClick={() => toggleAccordion('how')}
-                    className="w-full py-3.5 px-5 flex items-center justify-between text-left font-bold text-sm text-gray-900"
-                  >
-                    <span>How FYBER Works in 60 Minutes</span>
-                    <Plus
-                      className={`w-4 h-4 transition-transform duration-300 ${
-                        expandedAccordion === 'how' ? 'rotate-45 text-black' : 'text-gray-500'
-                      }`}
-                    />
-                  </button>
-                  {expandedAccordion === 'how' && (
-                    <div className="px-5 pb-4 text-xs text-gray-600 space-y-2 leading-relaxed border-t border-gray-100 pt-3">
-                      <p>
-                        FYBER is a patented natural fiber derived from Corn.
-                      </p>
-                      <p>
-                        When dissolved in water and consumed 60 minutes before your meal, it expands gently into a soothing viscous gel in your stomach, triggering natural GLP-1 satiety signals to the brain and delaying gastric emptying. Cravings quieten down naturally and portion control becomes effortless.
-                      </p>
-                    </div>
-                  )}
+                <div className="relative z-10 order-1 -mx-3 sm:-mx-6 lg:mx-0">
+                  <MoneyBackGuarantee variant="solid" />
                 </div>
-
-                {/* Accordion: How to Use */}
-                <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      document.getElementById('how-to-use-fyber')?.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start',
-                      })
-                    }}
-                    className="w-full py-3.5 px-5 flex items-center justify-between text-left font-bold text-sm text-gray-900"
-                  >
-                    <span>How to use FYBER?</span>
-                    <Plus className="w-4 h-4 text-gray-500" />
-                  </button>
+                <div className="relative z-10 order-3 -mx-3 sm:-mx-6 lg:mx-0">
+                  <ResultsTimeline variant="image" />
                 </div>
-
               </div>
-
-              <div className="-mx-4 mt-2 flex flex-col sm:-mx-6 lg:mx-0">
-                <MoneyBackGuarantee />
-                <ResultsTimeline />
-              </div>
-
             </div>
           </div>
         </div>
       </div>
 
-      {showStickyCtas && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white border-t border-gray-200 shadow-[0_-4px_10px_rgba(0,0,0,0.05)] py-3 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      {showStickyCtas ? (
+        <div
+          data-site-sticky-cta
+          className="fixed bottom-0 left-0 right-0 z-50 border-t border-gray-200 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_10px_rgba(0,0,0,0.05)] md:hidden"
+        >
           <div className="max-w-7xl mx-auto">
             <button
               type="button"
               onClick={handleBuyNow}
               disabled={isCheckingOut}
-              className="flex h-12 sm:h-14 w-full items-center justify-center rounded-xl px-4 font-extrabold text-sm uppercase tracking-widest text-white bg-gradient-to-r from-[#2b5844] to-[#1f4031] hover:opacity-95 transition-all active:scale-[0.99] disabled:opacity-60"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#1F5C3F] px-4 text-sm font-semibold text-white hover:bg-[#174A33] disabled:opacity-60"
             >
               {isCheckingOut ? 'Redirecting...' : 'Buy Now • Instant Checkout'}
             </button>
           </div>
         </div>
-      )}
+      ) : null}
 
       <OfferBenefitsSection />
       <ProductPageLowerSections
         productSlug={selectedPackage.handle}
         productTitle={selectedPackage.name}
       />
-      {showStickyCtas ? (
-        <div
-          className="h-[calc(4.5rem+env(safe-area-inset-bottom))] bg-white md:hidden"
-          aria-hidden
-        />
-      ) : null}
-      {checkoutOtpModal}
     </div>
   )
 }

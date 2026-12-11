@@ -92,21 +92,23 @@ function PressLogoImage({
 function MarqueeTrack({
   gapClass,
   compact,
+  dividers,
 }: {
   gapClass: string
   compact?: boolean
+  dividers?: boolean
 }) {
   return (
     <div className={`flex items-center ${gapClass} animate-marquee whitespace-nowrap min-w-max`}>
       {[...Array(2)].map((_, loopIndex) => (
         <div key={loopIndex} className={`flex items-center flex-shrink-0 ${gapClass}`}>
           {PRESS_LOGOS.map((logo, index) => (
-            <PressLogoImage
-              key={`${loopIndex}-${index}`}
-              src={logo.src}
-              alt={logo.alt}
-              compact={compact}
-            />
+            <div key={`${loopIndex}-${index}`} className="flex items-center">
+              <PressLogoImage src={logo.src} alt={logo.alt} compact={compact} />
+              {dividers ? (
+                <span className="mx-4 md:mx-6 h-5 w-px shrink-0 bg-[#122232]/12 md:h-6" />
+              ) : null}
+            </div>
           ))}
         </div>
       ))}
@@ -138,13 +140,19 @@ export default function FeaturedOnMarquee({ variant = 'section' }: FeaturedOnMar
   }
 
   return (
-    <section className="w-full bg-[#F5F3EF] overflow-hidden pt-2 pb-5 md:pt-3 md:pb-6">
+    <section className="w-full bg-white overflow-hidden pt-8 pb-2 md:pt-10 md:pb-4">
       <div className="w-full px-4 sm:px-6 lg:px-8">
-        <p className="text-[10px] md:text-xs tracking-[0.35em] uppercase text-[#102333]/70 mb-3 md:mb-4">
-          Featured on
-        </p>
-        <div className="overflow-hidden">
-          <MarqueeTrack gapClass="gap-10 md:gap-16 lg:gap-20" />
+        <div className="mb-4 flex items-center justify-center gap-3 md:mb-5">
+          <span className="h-px w-7 bg-[#8a7a62]/45 md:w-10" />
+          <p className="text-[10px] md:text-xs font-semibold tracking-[0.35em] uppercase text-[#8a7a62]">
+            Featured on
+          </p>
+          <span className="h-px w-7 bg-[#8a7a62]/45 md:w-10" />
+        </div>
+        <div className="overflow-hidden rounded-full border border-[#e8d5a8]/55 bg-white px-5 py-3.5 shadow-[0_12px_32px_rgba(61,56,48,0.08)] ring-1 ring-[#F2F0EB] md:px-7 md:py-4">
+          <div className="overflow-hidden">
+            <MarqueeTrack gapClass="gap-0" dividers />
+          </div>
         </div>
       </div>
     </section>

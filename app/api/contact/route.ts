@@ -20,6 +20,8 @@ export async function POST(request: NextRequest) {
     const region = typeof body.state === 'string' ? body.state.trim() : ''
     const subject = typeof body.subject === 'string' ? body.subject.trim() : ''
     const message = typeof body.message === 'string' ? body.message.trim() : ''
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+    const orderId = typeof body.orderId === 'string' ? body.orderId.trim() : ''
 
     if (source === 'amazon-qr') {
       if (!name || !phone || !email || !pincode || !city || !region) {
@@ -81,6 +83,8 @@ export async function POST(request: NextRequest) {
         name,
         email: email.toLowerCase(),
         ...(phone ? { phone } : {}),
+        ...(reason ? { reason } : {}),
+        ...(orderId ? { orderId } : {}),
         subject,
         message,
         createdAt: new Date(),

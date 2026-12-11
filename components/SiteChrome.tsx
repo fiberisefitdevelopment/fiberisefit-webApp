@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import Header from '@/components/Header'
@@ -11,6 +11,13 @@ import { isIsolatedPurchasePath } from '@/lib/isolated-purchase-routes'
 import { trackMetaEvent } from '@/lib/meta-pixel'
 
 const CartDrawer = dynamic(() => import('@/components/CartDrawer'), { ssr: false })
+const ComboAppliedCelebration = dynamic(
+  () => import('@/components/ComboAppliedCelebration'),
+  { ssr: false }
+)
+const LoginDialog = dynamic(() => import('@/components/login/LoginDialog'), { ssr: false })
+const WishlistSync = dynamic(() => import('@/components/wishlist/WishlistSync'), { ssr: false })
+const WishlistDrawer = dynamic(() => import('@/components/wishlist/WishlistDrawer'), { ssr: false })
 
 export default function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -30,13 +37,19 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
       pathname === '/special-offer' || pathname.startsWith('/products/')
     document.documentElement.classList.toggle('has-mobile-sticky-cta', sticky)
 
-    if (!sticky || window.matchMedia('(min-width: 768px)').matches) {
-      return () => document.documentElement.classList.remove('has-mobile-sticky-cta')
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+      return () => {
+        document.documentElement.classList.remove('has-mobile-sticky-cta')
+      }
     }
 
-    const offset = 'calc(4.5rem + env(safe-area-inset-bottom, 0px))'
+    const offset = sticky
+      ? 'calc(5.5rem + env(safe-area-inset-bottom, 0px))'
+      : 'calc(1.25rem + env(safe-area-inset-bottom, 0px))'
     const lift = () => {
+      if (document.documentElement.classList.contains('gokwik-open')) return
       document.querySelectorAll<HTMLElement>('body *').forEach((el) => {
+        if (el.closest('[id*="gokwik" i], [class*="gokwik" i]')) return
         const style = getComputedStyle(el)
         if (style.position !== 'fixed') return
         const width = el.offsetWidth
@@ -51,7 +64,23 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
         const bottom = parseFloat(style.bottom)
         if (Number.isNaN(bottom) || bottom > 48) return
         el.dataset.waLifted = '1'
+        el.style.setProperty('transition', 'none', 'important')
         el.style.setProperty('bottom', offset, 'important')
+        el.style.setProperty('transform', 'translate3d(120%, 0, 0)', 'important')
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            el.style.setProperty(
+              'transition',
+              'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)',
+              'important'
+            )
+            el.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important')
+            window.setTimeout(() => {
+              el.style.removeProperty('transform')
+              el.style.removeProperty('transition')
+            }, 600)
+          })
+        })
       })
     }
 
@@ -64,7 +93,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
       observer.disconnect()
       document.documentElement.classList.remove('has-mobile-sticky-cta')
     }
-  }, [pathname])
+  }, [pathname, isIsolatedPurchase])
 
   return (
     <>
@@ -78,7 +107,13 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
           }
         />
       )}
+      <ComboAppliedCelebration />
       <CartDrawer isolatedPurchase={isIsolatedPurchase} />
+      <WishlistDrawer />
+      <WishlistSync />
+      <Suspense fallback={null}>
+        <LoginDialog />
+      </Suspense>
     </>
   )
 }

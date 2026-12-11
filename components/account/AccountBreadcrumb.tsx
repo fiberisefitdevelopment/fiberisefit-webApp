@@ -8,20 +8,17 @@ interface AccountBreadcrumbProps {
 
 export function AccountBreadcrumb({ items }: AccountBreadcrumbProps) {
   return (
-    <nav className="text-sm text-gray-600 mb-6" aria-label="Breadcrumb">
-      <ol className="flex flex-wrap items-center gap-1">
+    <nav className="mb-8 text-[11px] uppercase tracking-[0.18em] text-[#8A8A8A]" aria-label="Breadcrumb">
+      <ol className="flex flex-wrap items-center gap-2">
         {items.map((item, i) => (
-          <li key={i} className="flex items-center gap-1">
-            {i > 0 && <span className="text-gray-400">/</span>}
+          <li key={i} className="flex items-center gap-2">
+            {i > 0 && <span className="text-[#C9C4B8]">/</span>}
             {item.href ? (
-              <Link
-                href={item.href}
-                className="hover:text-black transition-colors"
-              >
+              <Link href={item.href} className="transition-colors hover:text-[#4E624C]">
                 {item.label}
               </Link>
             ) : (
-              <span className="text-gray-900 font-medium">{item.label}</span>
+              <span className="text-[#4E624C]">{item.label}</span>
             )}
           </li>
         ))}
