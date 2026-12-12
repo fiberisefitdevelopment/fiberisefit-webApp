@@ -26,6 +26,7 @@ import { STARTER_COMBO_CODE, fitComboCodeFor } from '@/lib/starter-combo'
 import { trackInitiateCheckout } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
 import { launchGokwikCheckout, type GokwikCheckoutPayload } from '@/lib/gokwik'
+import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
 import { isJuneTransformCampaignPath, shouldAutoApplyCampaign } from '@/lib/campaign-scope'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -129,6 +130,7 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
   const [promoError, setPromoError] = useState<string | null>(null)
   const [promoOpen, setPromoOpen] = useState(true)
   const [pendingCheckout, setPendingCheckout] = useState<GokwikCheckoutPayload | null>(null)
+  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
   const itemCount = getItemCount()
   const starterComboCode = fitComboCodeFor(items)
   useComboCelebrationTrigger(Boolean(starterComboCode))
@@ -171,7 +173,7 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
     setPendingCheckout(null)
   }
 
-  const startCheckout = async () => {
+  const startCheckout = async (token?: string | null, phoneDigits?: string) => {
     setIsProcessingCheckout(true)
     try {
       const cartItems = items.map((item) => ({
@@ -182,11 +184,15 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
 
       const response = await fetch('/api/checkout/create', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           items: cartItems,
           discountCode: promoCode.trim() || starterComboCode || pdCheckoutDiscountCode,
           campaignSlug: isCampaignValid ? activeCampaign?.slug : undefined,
+          ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
           ...openAiCheckoutFields(),
         }),
       })
@@ -234,9 +240,12 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
 
   const handleCheckout = () => {
     if (items.length === 0) return
-    void startCheckout().catch((error) => {
-      const message = error instanceof Error ? error.message : 'Failed to start checkout'
-      alert(message)
+    const orderLabel =
+      items.length === 1 ? items[0].title : `${items[0].title} + ${items.length - 1} more`
+    void requireVerifiedPhone({
+      orderLabel,
+      orderTotal: getTotal(),
+      onVerified: startCheckout,
     })
   }
 
@@ -245,6 +254,7 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
 
   return (
     <>
+      {checkoutOtpModal}
       {isOpen && (
         <>
           <div className="fixed inset-0 z-[70] bg-black/50" onClick={closeCart} />
@@ -439,8 +449,9 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
                           <button
                             type="button"
                             onClick={() => {
+                              if (!pendingCheckout.checkoutUrl) return
                               closeCart()
-                              void launchGokwikCheckout(pendingCheckout)
+                              window.location.href = pendingCheckout.checkoutUrl
                             }}
                             className="mt-2 text-xs font-semibold text-[#171717] underline underline-offset-2"
                           >
