@@ -119,8 +119,8 @@ export const SPECIAL_OFFER_PACKAGES: PackageOption[] = [
     price: 5999,
     comparePrice: 7999,
     handle: 'ultimate-pack',
-    variantId: '54312506917139',
-    shopifyId: 'gid://shopify/ProductVariant/54312506917139',
+    variantId: '67585010434323',
+    shopifyId: 'gid://shopify/ProductVariant/67585010434323',
     image: '/specialOfferCarousel/A_90Days_-01_cd556116-aa6c-4c67-9b94-25bb7f34c3d2.webp',
     images: [
       '/specialOfferCarousel/A_90Days_-01_cd556116-aa6c-4c67-9b94-25bb7f34c3d2.webp',
