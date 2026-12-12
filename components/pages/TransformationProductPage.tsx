@@ -20,6 +20,7 @@ import {
   getPdProductConfig,
   getProductPricingOverride,
   isLinkDiscountProduct,
+  type PdProductConfig,
 } from '@/lib/hidden-products'
 import { getProductRatingBySlug } from '@/lib/product-ratings'
 import { isJuneTransformCampaignPath, shouldAutoApplyCampaign } from '@/lib/campaign-scope'
@@ -34,7 +35,7 @@ import {
 } from '@/lib/transformation-pack-variants'
 import { trackAddToCart, trackInitiateCheckout, trackViewContent } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
-import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
+import { launchGokwikCheckout } from '@/lib/gokwik'
 
 const NAVY = '#122232'
 const GOLD = '#C4A574'
@@ -69,6 +70,8 @@ interface Props {
   initialProduct?: Product | null
   isJuneTransformPage?: boolean
   isIsolatedPurchasePage?: boolean
+  cmsPricing?: PdProductConfig | null
+  campaignBadge?: string
 }
 
 export default function TransformationProductPage({
@@ -76,6 +79,8 @@ export default function TransformationProductPage({
   initialProduct = null,
   isJuneTransformPage = false,
   isIsolatedPurchasePage = false,
+  cmsPricing = null,
+  campaignBadge = '',
 }: Props) {
   const contentSlug = themedPackContentSlug(slug) ?? slug
   const C = getPackPdp(contentSlug)
@@ -83,7 +88,6 @@ export default function TransformationProductPage({
   const onJuneCampaignPage = isJuneTransformPage || isJuneTransformCampaignPath(pathname)
   const { addItem } = useCartStore()
   const { activeCampaign, activateCampaign } = useCampaignStore()
-  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
   const [product, setProduct] = useState<Product | null>(() =>
     initialProduct ? withTransformationPackAssortedVariant(initialProduct, slug) : null
   )
@@ -186,7 +190,7 @@ export default function TransformationProductPage({
     return () => window.clearInterval(id)
   }, [displayImages.length])
 
-  const pricingOverride = getProductPricingOverride(slug)
+  const pricingOverride = cmsPricing ?? getProductPricingOverride(slug)
   const isPdProductPage = getPdProductConfig(slug) !== null
   const shopifyPrice = selectedVariant?.price ?? product?.price ?? 0
   const currentPrice = pricingOverride?.salePrice
@@ -261,56 +265,53 @@ export default function TransformationProductPage({
       : pricingOverride?.discountCode ||
         (slug === 'starter-pack' && currentQuantity >= STARTER_COMBO_MIN_QTY ? 'FITCOMBO' : undefined)
 
-    void requireVerifiedPhone({
-      orderLabel: currentProduct.title,
-      orderTotal: currentPrice * currentQuantity,
-      onVerified: async (token, phoneDigits) => {
-        setIsCheckingOut(true)
-        try {
-          const response = await fetch('/api/checkout/create', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: JSON.stringify({
-              items: [
-                {
-                  id: getShopifyVariantId(variant.gid || variant.id),
-                  quantity: currentQuantity,
-                  flavor: variant.name,
-                },
-              ],
-              ...(campaignApplies && activeCampaign
-                ? { campaignSlug: activeCampaign.slug, fromCampaignPage: true }
-                : {}),
-              ...(discountCode ? { discountCode } : {}),
-              ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
-              ...openAiCheckoutFields(),
-            }),
-          })
-          const data = await response.json().catch(() => ({}))
-          if (!response.ok || !data.checkoutUrl) {
-            throw new Error(data.error || 'Failed to start checkout')
-          }
-          trackInitiateCheckout(
-            [
+    void (async () => {
+      setIsCheckingOut(true)
+      try {
+        const response = await fetch('/api/checkout/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: [
               {
-                contentName: currentProduct.title,
-                contentIds: [currentProduct.productId, currentProduct.id, variant.gid, variant.id],
-                value: currentPrice * currentQuantity,
+                id: getShopifyVariantId(variant.gid || variant.id),
                 quantity: currentQuantity,
+                flavor: variant.name,
               },
             ],
-            currentPrice * currentQuantity
-          )
-          window.location.href = data.checkoutUrl
-        } catch (err) {
-          setIsCheckingOut(false)
-          throw err
+            ...(campaignApplies && activeCampaign
+              ? { campaignSlug: activeCampaign.slug, fromCampaignPage: true }
+              : {}),
+            ...(discountCode ? { discountCode } : {}),
+            ...openAiCheckoutFields(),
+          }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || (!data.checkoutUrl && !data.cartId)) {
+          throw new Error(data.error || 'Failed to start checkout')
         }
-      },
-    })
+        trackInitiateCheckout(
+          [
+            {
+              contentName: currentProduct.title,
+              contentIds: [currentProduct.productId, currentProduct.id, variant.gid, variant.id],
+              value: currentPrice * currentQuantity,
+              quantity: currentQuantity,
+            },
+          ],
+          currentPrice * currentQuantity
+        )
+        await launchGokwikCheckout({
+          cartId: data.cartId,
+          checkoutUrl: data.checkoutUrl,
+        })
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to start checkout'
+        alert(message)
+      } finally {
+        setIsCheckingOut(false)
+      }
+    })()
   }
 
   useEffect(() => {
@@ -426,7 +427,14 @@ export default function TransformationProductPage({
           <p className="mt-1 text-xs uppercase tracking-wider text-[#122232]/45">
             Inclusive of taxes · {C.servings}
           </p>
-          {isPdProductPage && pricingOverride?.discountCode ? (
+          {cmsPricing ? (
+            <p className="mt-2 text-[11px] font-semibold" style={{ color: '#187254' }}>
+              {campaignBadge || 'Exclusive campaign offer'}
+              {pricingOverride?.discountPercent
+                ? ` — ${pricingOverride.discountPercent}% off`
+                : ''}
+            </p>
+          ) : isPdProductPage && pricingOverride?.discountCode ? (
             <p className="mt-2 text-[11px] font-semibold" style={{ color: '#187254' }}>
               Prepaid {pricingOverride.discountPercent}% discount applied — ₹{formatInr(pricingOverride.salePrice)}
             </p>
@@ -724,7 +732,6 @@ export default function TransformationProductPage({
           </div>
         </div>
       ) : null}
-      {checkoutOtpModal}
     </div>
   )
 }

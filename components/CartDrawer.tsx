@@ -20,14 +20,12 @@ import {
 } from 'lucide-react'
 import { useCartStore, type CartItem } from '@/store/cartStore'
 import { useWishlistStore } from '@/store/wishlistStore'
-import { useAuth } from '@/contexts/AuthContext'
 import { useCampaignStore } from '@/store/campaignStore'
 import { getPdCheckoutDiscountCode } from '@/lib/hidden-products'
 import { STARTER_COMBO_CODE, fitComboCodeFor } from '@/lib/starter-combo'
 import { trackInitiateCheckout } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
 import { launchGokwikCheckout, type GokwikCheckoutPayload } from '@/lib/gokwik'
-import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
 import { isJuneTransformCampaignPath, shouldAutoApplyCampaign } from '@/lib/campaign-scope'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -119,7 +117,6 @@ function TrustRow() {
 export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps) {
   const { isOpen, items, closeCart, updateQuantity, removeItem, getTotal, getItemCount } =
     useCartStore()
-  const { loading: authLoading } = useAuth()
   const pathname = usePathname()
   const { activeCampaign } = useCampaignStore()
   const isCampaignValid = shouldAutoApplyCampaign(activeCampaign, {
@@ -132,7 +129,6 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
   const [promoError, setPromoError] = useState<string | null>(null)
   const [promoOpen, setPromoOpen] = useState(true)
   const [pendingCheckout, setPendingCheckout] = useState<GokwikCheckoutPayload | null>(null)
-  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
   const itemCount = getItemCount()
   const starterComboCode = fitComboCodeFor(items)
   useComboCelebrationTrigger(Boolean(starterComboCode))
@@ -175,7 +171,7 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
     setPendingCheckout(null)
   }
 
-  const startCheckout = async (token?: string | null, phoneDigits?: string) => {
+  const startCheckout = async () => {
     setIsProcessingCheckout(true)
     try {
       const cartItems = items.map((item) => ({
@@ -186,15 +182,11 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
 
       const response = await fetch('/api/checkout/create', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items: cartItems,
           discountCode: promoCode.trim() || starterComboCode || pdCheckoutDiscountCode,
           campaignSlug: isCampaignValid ? activeCampaign?.slug : undefined,
-          ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
           ...openAiCheckoutFields(),
         }),
       })
@@ -242,12 +234,9 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
 
   const handleCheckout = () => {
     if (items.length === 0) return
-    const orderLabel =
-      items.length === 1 ? items[0].title : `${items[0].title} + ${items.length - 1} more`
-    void requireVerifiedPhone({
-      orderLabel,
-      orderTotal: getTotal(),
-      onVerified: startCheckout,
+    void startCheckout().catch((error) => {
+      const message = error instanceof Error ? error.message : 'Failed to start checkout'
+      alert(message)
     })
   }
 
@@ -256,7 +245,6 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
 
   return (
     <>
-      {checkoutOtpModal}
       {isOpen && (
         <>
           <div className="fixed inset-0 z-[70] bg-black/50" onClick={closeCart} />
@@ -452,9 +440,7 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
                             type="button"
                             onClick={() => {
                               closeCart()
-                              if (pendingCheckout.checkoutUrl) {
-                                window.location.href = pendingCheckout.checkoutUrl
-                              }
+                              void launchGokwikCheckout(pendingCheckout)
                             }}
                             className="mt-2 text-xs font-semibold text-[#171717] underline underline-offset-2"
                           >
@@ -483,7 +469,7 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
                   <button
                     type="button"
                     onClick={handleCheckout}
-                    disabled={isProcessingCheckout || authLoading}
+                    disabled={isProcessingCheckout}
                     className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-black px-6 py-4 text-sm font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isProcessingCheckout ? (

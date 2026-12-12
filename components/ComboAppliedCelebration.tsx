@@ -1,15 +1,22 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { STARTER_COMBO_CODE, STARTER_COMBO_PERCENT } from '@/lib/starter-combo'
-import { onCelebrateCombo } from '@/lib/combo-celebration'
+import { onCelebrateCombo, type ComboCelebration } from '@/lib/combo-celebration'
 
 const SHOW_MS = 2800
 
 export default function ComboAppliedCelebration() {
   const [playId, setPlayId] = useState(0)
+  const [offer, setOffer] = useState<ComboCelebration | null>(null)
 
-  useEffect(() => onCelebrateCombo(() => setPlayId((id) => id + 1)), [])
+  useEffect(
+    () =>
+      onCelebrateCombo((next) => {
+        setOffer(next)
+        setPlayId((id) => id + 1)
+      }),
+    []
+  )
 
   useEffect(() => {
     if (!playId) return
@@ -41,11 +48,9 @@ export default function ComboAppliedCelebration() {
             Coupon applied
           </p>
           <p className="mt-1 font-serif text-2xl font-semibold tracking-tight text-[#171717]">
-            {STARTER_COMBO_CODE}
+            {offer?.code}
           </p>
-          <p className="mt-1 text-sm text-[#5c5c5c]">
-            Extra {STARTER_COMBO_PERCENT}% off on 2 starter packs
-          </p>
+          <p className="mt-1 text-sm text-[#5c5c5c]">{offer?.detail}</p>
         </div>
       </div>
     </div>

@@ -28,7 +28,7 @@ import {
 } from '@/lib/starter-pack-hero'
 import { trackInitiateCheckout, trackViewContent } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
-import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
+import { launchGokwikCheckout } from '@/lib/gokwik'
 import SlidingImageGallery from '@/components/SlidingImageGallery'
 import MoneyBackGuarantee from '@/components/sections/MoneyBackGuarantee'
 import ResultsTimeline from '@/components/sections/ResultsTimeline'
@@ -175,6 +175,19 @@ const PACK_STORIES: Record<
 const STARTER_COMBO_CODE = 'FITCOMBO'
 const STARTER_COMBO_MIN_QTY = 2
 const STARTER_COMBO_PERCENT = 5
+const ULTIMATE_COMBO_CODE = 'FYBER1000'
+const ULTIMATE_COMBO_MIN_QTY = 1
+const ULTIMATE_COMBO_AMOUNT = 1000
+const TRANSFORM_COMBO_CODE = 'SUPER250'
+const TRANSFORM_COMBO_QTY = 1
+const TRANSFORM_COMBO_AMOUNT = 250
+
+function specialOfferDiscountCode(packId: string, quantity: number) {
+  if (packId === 'starter' && quantity >= STARTER_COMBO_MIN_QTY) return STARTER_COMBO_CODE
+  if (packId === 'ultimate' && quantity >= ULTIMATE_COMBO_MIN_QTY) return ULTIMATE_COMBO_CODE
+  if (packId === 'transformation' && quantity === TRANSFORM_COMBO_QTY) return TRANSFORM_COMBO_CODE
+  return undefined
+}
 
 function BenefitIcon({
   name,
@@ -279,7 +292,6 @@ export default function SpecialOfferPage({
   const [imageError, setImageError] = useState<Record<string, boolean>>({})
   const [quantity, setQuantity] = useState(1)
   const [isCheckingOut, setIsCheckingOut] = useState(false)
-  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
   const [galleryAutoPlay, setGalleryAutoPlay] = useState(true)
   const [shopifyDescriptionHtml, setShopifyDescriptionHtml] = useState<Record<string, string>>(
     () => ({ ...initialDescriptions })
@@ -295,8 +307,53 @@ export default function SpecialOfferPage({
     totalCount: 0,
   })
   const galleryTouchStartX = useRef<number | null>(null)
-  const comboEligible = selectedPackage.id === 'starter' && quantity >= STARTER_COMBO_MIN_QTY
-  useComboCelebrationTrigger(comboEligible)
+  const comboOffer =
+    selectedPackage.id === 'starter'
+      ? {
+          code: STARTER_COMBO_CODE,
+          minQty: STARTER_COMBO_MIN_QTY,
+          prompt: `Buy 2 Packs & Get Extra ${STARTER_COMBO_PERCENT}% OFF`,
+          title: `${STARTER_COMBO_PERCENT}% extra off with code ${STARTER_COMBO_CODE} on ${STARTER_COMBO_MIN_QTY} starter packs`,
+          detail: `Extra ${STARTER_COMBO_PERCENT}% off on 2 starter packs`,
+        }
+      : selectedPackage.id === 'ultimate'
+        ? {
+            code: ULTIMATE_COMBO_CODE,
+            minQty: ULTIMATE_COMBO_MIN_QTY,
+            prompt: `₹${formatInr(ULTIMATE_COMBO_AMOUNT)} OFF`,
+            title: `₹${formatInr(ULTIMATE_COMBO_AMOUNT)} off with code ${ULTIMATE_COMBO_CODE} on 1 Ultimate Pack`,
+            detail: `Extra ₹${formatInr(ULTIMATE_COMBO_AMOUNT)} off on 1 Ultimate Pack`,
+          }
+        : selectedPackage.id === 'transformation'
+          ? {
+              code: TRANSFORM_COMBO_CODE,
+              minQty: TRANSFORM_COMBO_QTY,
+              maxQty: TRANSFORM_COMBO_QTY,
+              prompt: `₹${formatInr(TRANSFORM_COMBO_AMOUNT)} OFF`,
+              title: `₹${formatInr(TRANSFORM_COMBO_AMOUNT)} off with code ${TRANSFORM_COMBO_CODE} on 1 Transformation Pack`,
+              detail: `Extra ₹${formatInr(TRANSFORM_COMBO_AMOUNT)} off on 1 Transformation Pack`,
+            }
+          : null
+  const comboMaxQty =
+    comboOffer && 'maxQty' in comboOffer && typeof comboOffer.maxQty === 'number'
+      ? comboOffer.maxQty
+      : Number.POSITIVE_INFINITY
+  const comboEligible = Boolean(
+    comboOffer && quantity >= comboOffer.minQty && quantity <= comboMaxQty
+  )
+  const lineTotal = selectedPackage.price * quantity
+  const discountAmount = !comboEligible
+    ? 0
+    : selectedPackage.id === 'ultimate'
+      ? Math.min(ULTIMATE_COMBO_AMOUNT, lineTotal)
+      : selectedPackage.id === 'transformation'
+        ? Math.min(TRANSFORM_COMBO_AMOUNT, lineTotal)
+        : Math.round((lineTotal * STARTER_COMBO_PERCENT) / 100)
+  const payable = lineTotal - discountAmount
+  useComboCelebrationTrigger(
+    comboEligible,
+    comboOffer ? { code: comboOffer.code, detail: comboOffer.detail } : undefined
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -366,6 +423,7 @@ export default function SpecialOfferPage({
 
   const handleSelectPackage = (pkg: PackageOption) => {
     setSelectedPackage(pkg)
+    setQuantity(1)
     setSelectedImageIndex(0)
     setImageError({})
     setGalleryAutoPlay(true)
@@ -409,56 +467,53 @@ export default function SpecialOfferPage({
     if (isCheckingOut) return
     const pack = selectedPackage
     const currentQuantity = quantity
-    void requireVerifiedPhone({
-      orderLabel: `FYBER ${pack.name}`,
-      orderTotal: pack.price * currentQuantity,
-      onVerified: async (token, phoneDigits) => {
-        setIsCheckingOut(true)
-        try {
-          const response = await fetch('/api/checkout/create', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: JSON.stringify({
-              items: [
-                {
-                  id: pack.variantId,
-                  quantity: currentQuantity,
-                  flavor: 'Assorted Flavours',
-                },
-              ],
-              ...(pack.id === 'starter' && currentQuantity >= STARTER_COMBO_MIN_QTY
-                ? { discountCode: STARTER_COMBO_CODE }
-                : {}),
-              ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
-              ...openAiCheckoutFields(),
-            }),
-          })
-          const data = await response.json().catch(() => ({}))
-          if (!response.ok || !data.checkoutUrl) {
-            throw new Error(data.error || 'Failed to start checkout')
-          }
-
-          trackInitiateCheckout(
-            [
+    void (async () => {
+      setIsCheckingOut(true)
+      try {
+        const response = await fetch('/api/checkout/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: [
               {
-                contentName: `FYBER ${pack.name}`,
-                contentIds: [pack.shopifyId, pack.variantId],
-                value: pack.price * currentQuantity,
+                id: pack.variantId,
                 quantity: currentQuantity,
+                flavor: 'Assorted Flavours',
               },
             ],
-            pack.price * currentQuantity
-          )
-          window.location.href = data.checkoutUrl
-        } catch (error) {
-          setIsCheckingOut(false)
-          throw error
+            ...(specialOfferDiscountCode(pack.id, currentQuantity)
+              ? { discountCode: specialOfferDiscountCode(pack.id, currentQuantity) }
+              : {}),
+            ...openAiCheckoutFields(),
+          }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || (!data.checkoutUrl && !data.cartId)) {
+          throw new Error(data.error || 'Failed to start checkout')
         }
-      },
-    })
+
+        trackInitiateCheckout(
+          [
+            {
+              contentName: `FYBER ${pack.name}`,
+              contentIds: [pack.shopifyId, pack.variantId],
+              value: pack.price * currentQuantity,
+              quantity: currentQuantity,
+            },
+          ],
+          pack.price * currentQuantity
+        )
+        await launchGokwikCheckout({
+          cartId: data.cartId,
+          checkoutUrl: data.checkoutUrl,
+        })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Failed to start checkout'
+        alert(message)
+      } finally {
+        setIsCheckingOut(false)
+      }
+    })()
   }
 
   const goToGalleryImage = (direction: 'next' | 'prev') => {
@@ -748,16 +803,16 @@ export default function SpecialOfferPage({
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
-                {selectedPackage.id === 'starter' ? (
+                {comboOffer && quantity <= comboMaxQty ? (
                   <button
                     type="button"
-                    onClick={() => setQuantity((current) => Math.max(current, STARTER_COMBO_MIN_QTY))}
+                    onClick={() => setQuantity((current) => Math.max(current, comboOffer.minQty))}
                     className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border px-3 py-2 text-left transition-colors ${
                       comboEligible
                         ? 'border-[#187254]/25 bg-[#EAF6F0]'
                         : 'border-[#F3E2B8] bg-[#FBF4E3]'
                     }`}
-                    title={`${STARTER_COMBO_PERCENT}% extra off with code ${STARTER_COMBO_CODE} on ${STARTER_COMBO_MIN_QTY} starter packs`}
+                    title={comboOffer.title}
                   >
                     <Gift
                       className={`h-4 w-4 shrink-0 ${comboEligible ? 'text-[#187254]' : 'text-[#C48A2A]'}`}
@@ -771,12 +826,12 @@ export default function SpecialOfferPage({
                       {comboEligible ? (
                         <>
                           Coupon applied
-                          <span className="ml-1 font-bold">{STARTER_COMBO_CODE}</span>
+                          <span className="ml-1 font-bold">{comboOffer.code}</span>
                         </>
                       ) : (
                         <>
-                          Buy 2 Packs & Get Extra {STARTER_COMBO_PERCENT}% OFF
-                          <span className="ml-1 font-bold text-[#2F7A4F]">{STARTER_COMBO_CODE}</span>
+                          {comboOffer.prompt}
+                          <span className="ml-1 font-bold text-[#2F7A4F]">{comboOffer.code}</span>
                         </>
                       )}
                     </span>
@@ -803,7 +858,15 @@ export default function SpecialOfferPage({
                   ) : (
                     <>
                       <ShoppingCart className="h-4 w-4" />
-                      Buy Now · Instant Checkout
+                      Buy Now
+                      <span className="inline-flex items-baseline gap-1.5">
+                        {discountAmount > 0 ? (
+                          <span className="text-[13px] font-medium text-white/75 line-through decoration-2">
+                            ₹{formatInr(lineTotal)}
+                          </span>
+                        ) : null}
+                        <span>₹{formatInr(payable)}</span>
+                      </span>
                       <ArrowRight className="h-4 w-4" />
                     </>
                   )}
@@ -909,7 +972,21 @@ export default function SpecialOfferPage({
               disabled={isCheckingOut}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#1F5C3F] px-4 text-sm font-semibold text-white hover:bg-[#174A33] disabled:opacity-60"
             >
-              {isCheckingOut ? 'Redirecting...' : 'Buy Now • Instant Checkout'}
+              {isCheckingOut ? (
+                'Redirecting...'
+              ) : (
+                <>
+                  Buy Now
+                  <span className="inline-flex items-baseline gap-1.5">
+                    {discountAmount > 0 ? (
+                      <span className="text-[13px] font-medium text-white/75 line-through decoration-2">
+                        ₹{formatInr(lineTotal)}
+                      </span>
+                    ) : null}
+                    <span>₹{formatInr(payable)}</span>
+                  </span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -924,7 +1001,6 @@ export default function SpecialOfferPage({
         productSlug={selectedPackage.handle}
         productTitle={selectedPackage.name}
       />
-      {checkoutOtpModal}
     </div>
   )
 }

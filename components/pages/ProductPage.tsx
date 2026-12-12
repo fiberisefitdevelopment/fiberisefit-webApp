@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCartStore } from '@/store/cartStore'
 import { useCampaignStore, clearActiveCampaign } from '@/store/campaignStore'
-import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
+import { launchGokwikCheckout } from '@/lib/gokwik'
 import { ChevronRight, ChevronLeft, Plus, Minus, Star, Clock } from 'lucide-react'
 import ImageTextSection from '@/components/sections/ImageTextSection'
 import MetabolismSection from '@/components/sections/science/MetabolismSection'
@@ -31,6 +31,7 @@ import {
   getPdProductConfig,
   getProductPricingOverride,
   isLinkDiscountProduct,
+  type PdProductConfig,
 } from '@/lib/hidden-products'
 import { trackAddToCart, trackInitiateCheckout, trackViewContent } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
@@ -71,6 +72,8 @@ interface ProductPageProps {
   isJuneTransformPage?: boolean
   /** Link-only funnel: no home breadcrumb / back navigation (see /offers/* routes). */
   isIsolatedPurchasePage?: boolean
+  cmsPricing?: PdProductConfig | null
+  campaignBadge?: string
 }
 
 const BOGO_TIMER_STORAGE_KEY = 'bogo_offer_started_at'
@@ -127,6 +130,8 @@ export default function ProductPage(props: ProductPageProps) {
         isIsolatedPurchasePage={
           props.isIsolatedPurchasePage || isLinkDiscountProduct(props.slug)
         }
+        cmsPricing={props.cmsPricing}
+        campaignBadge={props.campaignBadge}
       />
     )
   }
@@ -138,6 +143,7 @@ function ProductPageLegacy({
   initialProduct,
   isJuneTransformPage = false,
   isIsolatedPurchasePage: isIsolatedPurchasePageProp = false,
+  cmsPricing = null,
 }: ProductPageProps) {
   const pathname = usePathname()
   const isSpecialOfferProductPage = pathname === '/products/special-offer'
@@ -315,7 +321,6 @@ function ProductPageLegacy({
 
   const heroRef = useRef<HTMLDivElement>(null)
   const { addItem } = useCartStore()
-  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
 
   useEffect(() => {
     if (isJuneTransformPage) {
@@ -445,7 +450,7 @@ function ProductPageLegacy({
 
   useEffect(() => {
     if (!product) return
-    const pricingOverride = getProductPricingOverride(slug)
+    const pricingOverride = cmsPricing ?? getProductPricingOverride(slug)
     trackViewContent({
       contentName: product.title,
       contentIds: [
@@ -462,7 +467,7 @@ function ProductPageLegacy({
   const handleAddToCart = () => {
     if (!product || !selectedVariant) return
 
-    const pricingOverride = getProductPricingOverride(slug)
+    const pricingOverride = cmsPricing ?? getProductPricingOverride(slug)
     const itemPrice = pricingOverride
       ? pricingOverride.salePrice
       : selectedVariant.price || product.price
@@ -499,7 +504,7 @@ function ProductPageLegacy({
     if (!product || !selectedVariant || isCheckingOut) return
     if (!(selectedVariant.available ?? product.available)) return
 
-    const pricing = getProductPricingOverride(slug)
+    const pricing = cmsPricing ?? getProductPricingOverride(slug)
     const campaignApplies =
       shouldAutoApplyCampaign(activeCampaign, {
         productHandle: slug,
@@ -514,57 +519,54 @@ function ProductPageLegacy({
       : pricing?.discountCode ||
         (slug === 'starter-pack' && currentQuantity >= 2 ? 'FITCOMBO' : undefined)
 
-    void requireVerifiedPhone({
-      orderLabel: currentProduct.title,
-      orderTotal: itemPrice * currentQuantity,
-      onVerified: async (token, phoneDigits) => {
-        setIsCheckingOut(true)
-        try {
-          const response = await fetch('/api/checkout/create', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: JSON.stringify({
-              items: [
-                {
-                  id: getShopifyVariantId(variant.gid || variant.id),
-                  quantity: currentQuantity,
-                  flavor: variant.name,
-                },
-              ],
-              ...(campaignApplies && activeCampaign
-                ? { campaignSlug: activeCampaign.slug, fromCampaignPage: isJuneTransformPage }
-                : {}),
-              ...(discountCode ? { discountCode } : {}),
-              ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
-              ...openAiCheckoutFields(),
-            }),
-          })
-          const data = await response.json().catch(() => ({}))
-          if (!response.ok || !data.checkoutUrl) {
-            throw new Error(data.error || 'Failed to start checkout')
-          }
-
-          trackInitiateCheckout(
-            [
+    void (async () => {
+      setIsCheckingOut(true)
+      try {
+        const response = await fetch('/api/checkout/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: [
               {
-                contentName: currentProduct.title,
-                contentIds: [currentProduct.productId, currentProduct.id, variant.gid, variant.id],
-                value: itemPrice * currentQuantity,
+                id: getShopifyVariantId(variant.gid || variant.id),
                 quantity: currentQuantity,
+                flavor: variant.name,
               },
             ],
-            itemPrice * currentQuantity
-          )
-          window.location.href = data.checkoutUrl
-        } catch (error) {
-          setIsCheckingOut(false)
-          throw error
+            ...(campaignApplies && activeCampaign
+              ? { campaignSlug: activeCampaign.slug, fromCampaignPage: isJuneTransformPage }
+              : {}),
+            ...(discountCode ? { discountCode } : {}),
+            ...openAiCheckoutFields(),
+          }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || (!data.checkoutUrl && !data.cartId)) {
+          throw new Error(data.error || 'Failed to start checkout')
         }
-      },
-    })
+
+        trackInitiateCheckout(
+          [
+            {
+              contentName: currentProduct.title,
+              contentIds: [currentProduct.productId, currentProduct.id, variant.gid, variant.id],
+              value: itemPrice * currentQuantity,
+              quantity: currentQuantity,
+            },
+          ],
+          itemPrice * currentQuantity
+        )
+        await launchGokwikCheckout({
+          cartId: data.cartId,
+          checkoutUrl: data.checkoutUrl,
+        })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Failed to start checkout'
+        alert(message)
+      } finally {
+        setIsCheckingOut(false)
+      }
+    })()
   }
 
   const toggleAccordion = (id: string) => {
@@ -651,7 +653,7 @@ function ProductPageLegacy({
   }
 
   const displayPrice = selectedVariant?.price ?? product.price
-  const pricingOverride = getProductPricingOverride(slug)
+  const pricingOverride = cmsPricing ?? getProductPricingOverride(slug)
   const isPdProductPage = getPdProductConfig(slug) !== null
   const isJuneTransformOffer = isJuneTransformPage
   const currentPrice = pricingOverride
@@ -1428,7 +1430,6 @@ function ProductPageLegacy({
           )}
         </div>
       </div>
-      {checkoutOtpModal}
     </div>
   )
 }
