@@ -3,10 +3,10 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import {
-  ChevronDown,
   Clock3,
   Mail,
   MapPin,
+  Minus,
   Package,
   Phone,
   Plus,
@@ -63,7 +63,7 @@ const FAQS = [
 ] as const
 
 const inputClass =
-  'w-full border border-[#0F1C21]/15 bg-white px-4 py-3 text-sm text-[#0F1C21] outline-none transition-colors placeholder:text-[#0F1C21]/35 focus:border-[#366F55]'
+  'w-full rounded-xl border border-[#122232]/10 bg-[#F6F3EC] px-4 py-3 text-sm text-[#122232] outline-none transition-colors placeholder:text-[#122232]/35 focus:border-[#187254] focus:bg-white'
 
 export default function ContactPage() {
   const { isAuthenticated } = useAuth()
@@ -150,45 +150,45 @@ export default function ContactPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white pt-[5.5rem] font-sans text-[#0F1C21]">
+    <div className="min-h-screen bg-[#F6F3EC] pt-[5.5rem] font-sans text-[#122232]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
 
-      <section className="border-b border-[#0F1C21]/10 bg-[#F7F8F7]">
-        <div className="mx-auto grid max-w-6xl items-end gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-14 lg:px-8 lg:py-12">
+      <section className="border-b border-[#C4A574]/30">
+        <div className="mx-auto grid max-w-6xl items-end gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-14 lg:px-8 lg:py-14">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#366F55]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#187254]">
               Support
             </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
+            <h1 className="mt-3 text-4xl font-semibold tracking-tight text-[#122232] sm:text-5xl">
               Get in touch
             </h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#0F1C21]/70">
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#122232]/70">
               Track an order, chat on WhatsApp, or write to us. Shipment status is fastest on
               Track order — messages are answered within 24 hours.
             </p>
           </div>
-          <ul className="grid grid-cols-3 border border-[#0F1C21]/10 bg-white">
+          <ul className="grid grid-cols-3 overflow-hidden rounded-2xl border border-[#187254]/12 bg-white shadow-[0_8px_24px_rgba(24,114,84,0.06)]">
             <li className="flex flex-col items-center px-2 py-5 text-center sm:px-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#366F55]/10 text-[#366F55]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#187254]/10 text-[#187254]">
                 <Clock3 className="h-4 w-4" />
               </span>
               <span className="mt-2.5 text-sm font-semibold leading-snug">24 hours</span>
-              <span className="mt-0.5 text-[11px] leading-snug text-[#0F1C21]/55">Email reply</span>
+              <span className="mt-0.5 text-[11px] leading-snug text-[#122232]/55">Email reply</span>
             </li>
-            <li className="flex flex-col items-center border-x border-[#0F1C21]/10 px-2 py-5 text-center sm:px-3">
+            <li className="flex flex-col items-center border-x border-[#187254]/10 px-2 py-5 text-center sm:px-3">
               <WhatsAppIcon className="h-10 w-10" size={40} />
               <span className="mt-2.5 text-sm font-semibold leading-snug">WhatsApp</span>
-              <span className="mt-0.5 text-[11px] leading-snug text-[#0F1C21]/55">Quicker help</span>
+              <span className="mt-0.5 text-[11px] leading-snug text-[#122232]/55">Quicker help</span>
             </li>
             <li className="flex flex-col items-center px-2 py-5 text-center sm:px-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#366F55]/10 text-[#366F55]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C4A574]/20 text-[#122232]">
                 <Phone className="h-4 w-4" />
               </span>
               <span className="mt-2.5 text-sm font-semibold leading-snug">10am – 6pm</span>
-              <span className="mt-0.5 text-[11px] leading-snug text-[#0F1C21]/55">Mon–Sat, IST</span>
+              <span className="mt-0.5 text-[11px] leading-snug text-[#122232]/55">Mon–Sat, IST</span>
             </li>
           </ul>
         </div>
@@ -196,15 +196,15 @@ export default function ContactPage() {
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         {isAuthenticated ? (
-          <div className="mb-10 flex flex-wrap items-center gap-3 border border-[#366F55]/25 bg-[#366F55]/5 px-4 py-3 text-sm">
+          <div className="mb-10 flex flex-wrap items-center gap-3 rounded-2xl border border-[#187254]/15 bg-white px-4 py-3 text-sm shadow-[0_8px_24px_rgba(24,114,84,0.06)]">
             <span className="font-medium">You are signed in.</span>
-            <Link href="/account/orders" className="underline underline-offset-2 hover:text-[#366F55]">
+            <Link href="/account/orders" className="underline underline-offset-2 hover:text-[#187254]">
               See your orders
             </Link>
-            <span className="text-[#0F1C21]/30">·</span>
+            <span className="text-[#122232]/30">·</span>
             <Link
               href="/account/tickets"
-              className="underline underline-offset-2 hover:text-[#366F55]"
+              className="underline underline-offset-2 hover:text-[#187254]"
             >
               Open a ticket
             </Link>
@@ -213,7 +213,7 @@ export default function ContactPage() {
 
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-14">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#366F55]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#187254]">
               How can we help?
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -224,10 +224,10 @@ export default function ContactPage() {
                     key={item.id}
                     type="button"
                     onClick={() => setReason(item.id)}
-                    className={`border px-3.5 py-2 text-sm transition-colors ${
+                    className={`rounded-full border px-3.5 py-2 text-sm transition-colors ${
                       selected
-                        ? 'border-[#0F1C21] bg-[#0F1C21] text-white'
-                        : 'border-[#0F1C21]/15 bg-white text-[#0F1C21] hover:border-[#0F1C21]/40'
+                        ? 'border-[#122232] bg-[#122232] text-white'
+                        : 'border-[#C4A574]/50 bg-white text-[#122232] hover:border-[#187254]'
                     }`}
                   >
                     {item.label}
@@ -261,7 +261,7 @@ export default function ContactPage() {
               />
             ) : null}
             {reason === 'medical' ? (
-              <div className="mt-6 border border-[#366F55]/30 bg-[#366F55]/5 px-4 py-4 text-sm leading-relaxed text-[#0F1C21]/75">
+              <div className="mt-6 rounded-2xl border border-[#C4A574]/40 bg-white px-4 py-4 text-sm leading-relaxed text-[#122232]/75 shadow-[0_8px_24px_rgba(24,114,84,0.06)]">
                 FYBER is a daily fibre ritual, not a medicine. If you are pregnant, nursing, or
                 managing a condition such as diabetes or PCOS, please speak with your doctor. We
                 can help with product questions — not medical advice.
@@ -278,10 +278,10 @@ export default function ContactPage() {
 
             <form
               onSubmit={handleSubmit}
-              className="mt-8 border border-[#0F1C21]/10 bg-white p-6 sm:p-8"
+              className="mt-8 rounded-2xl border border-[#187254]/12 bg-white p-6 shadow-[0_8px_24px_rgba(24,114,84,0.06)] sm:p-8"
             >
-              <h2 className="text-xl font-semibold tracking-tight">Send us a message</h2>
-              <p className="mt-1 text-sm text-[#0F1C21]/55">
+              <h2 className="text-xl font-semibold tracking-tight text-[#122232]">Send us a message</h2>
+              <p className="mt-1 text-sm text-[#122232]/55">
                 We reply within 24 hours on working days.
               </p>
 
@@ -352,7 +352,7 @@ export default function ContactPage() {
               <button
                 type="submit"
                 disabled={status === 'loading'}
-                className="mt-6 flex h-12 w-full items-center justify-center bg-[#0F1C21] text-sm font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#366F55] disabled:opacity-60"
+                className="mt-6 flex h-12 w-full items-center justify-center rounded-full bg-[#122232] text-sm font-semibold uppercase tracking-[0.16em] text-[#E8D5A8] transition-colors hover:bg-[#1b2f44] disabled:opacity-60"
               >
                 {status === 'loading' ? 'Sending…' : 'Send message'}
               </button>
@@ -360,7 +360,7 @@ export default function ContactPage() {
               {feedbackMessage ? (
                 <p
                   className={`mt-4 text-sm ${
-                    status === 'success' ? 'text-[#366F55]' : 'text-red-600'
+                    status === 'success' ? 'text-[#187254]' : 'text-red-600'
                   }`}
                 >
                   {feedbackMessage}
@@ -370,12 +370,12 @@ export default function ContactPage() {
           </div>
 
           <aside className="lg:sticky lg:top-28 lg:self-start">
-            <div className="overflow-hidden border border-[#0F1C21]/10">
+            <div className="overflow-hidden rounded-2xl border border-[#187254]/12 bg-white shadow-[0_8px_24px_rgba(24,114,84,0.06)]">
               <a
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between gap-3 bg-[#366F55] px-5 py-4 text-white transition-colors hover:bg-[#0F1C21]"
+                className="flex items-center justify-between gap-3 bg-[#187254] px-5 py-4 text-white transition-colors hover:bg-[#146048]"
               >
                 <span>
                   <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-white/70">
@@ -389,7 +389,7 @@ export default function ContactPage() {
                 <WhatsAppIcon className="h-8 w-8 shrink-0" size={32} />
               </a>
 
-              <div className="grid grid-cols-2 divide-x divide-[#0F1C21]/10 border-b border-[#0F1C21]/10">
+              <div className="grid grid-cols-2 divide-x divide-[#187254]/10 border-b border-[#187254]/10">
                 <ActionTile
                   href="/track"
                   icon={Package}
@@ -404,37 +404,37 @@ export default function ContactPage() {
                 />
               </div>
 
-              <div className="bg-[#F7F8F7] px-5 py-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#366F55]">
+              <div className="bg-[#F6F3EC] px-5 py-5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#187254]">
                   Direct lines
                 </p>
                 <div className="mt-4 space-y-4 text-sm">
                   <a
                     href={`tel:${PHONE_TEL}`}
-                    className="flex items-start gap-3 hover:text-[#366F55]"
+                    className="flex items-start gap-3 hover:text-[#187254]"
                   >
-                    <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#366F55]" />
+                    <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#187254]" />
                     <span>
                       <span className="block font-medium">{PHONE_DISPLAY}</span>
-                      <span className="text-[#0F1C21]/55">{OFFICE_HOURS}</span>
+                      <span className="text-[#122232]/55">{OFFICE_HOURS}</span>
                     </span>
                   </a>
                   <a
                     href={`mailto:${SUPPORT_EMAIL}`}
-                    className="flex items-start gap-3 hover:text-[#366F55]"
+                    className="flex items-start gap-3 hover:text-[#187254]"
                   >
-                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#366F55]" />
+                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#187254]" />
                     <span>
                       <span className="block font-medium">{SUPPORT_EMAIL}</span>
-                      <span className="text-[#0F1C21]/55">Replies within 24 hours</span>
+                      <span className="text-[#122232]/55">Replies within 24 hours</span>
                     </span>
                   </a>
                   <div className="flex items-start gap-3">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#366F55]" />
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C4A574]" />
                     <span>
                       <span className="block font-medium">Noida office</span>
-                      <span className="text-[#0F1C21]/55">{ADDRESS}</span>
-                      <span className="mt-1 block text-xs text-[#0F1C21]/40">
+                      <span className="text-[#122232]/55">{ADDRESS}</span>
+                      <span className="mt-1 block text-xs text-[#122232]/40">
                         Registered office · not a walk-in store
                       </span>
                     </span>
@@ -442,24 +442,24 @@ export default function ContactPage() {
                 </div>
               </div>
 
-              <ol className="divide-y divide-[#0F1C21]/10 border-t border-[#0F1C21]/10">
+              <ol className="divide-y divide-[#187254]/10 border-t border-[#187254]/10">
                 {[
                   { n: '01', t: 'Choose a reason', d: 'So we send you to the fastest path.' },
                   { n: '02', t: 'Track or chat', d: 'Orders go to Track or WhatsApp first.' },
                   { n: '03', t: 'Or write to us', d: 'We reply on email within 24 hours.' },
                 ].map((step) => (
                   <li key={step.n} className="flex gap-4 px-5 py-3.5">
-                    <span className="text-lg font-semibold leading-none text-[#366F55]">{step.n}</span>
+                    <span className="font-serif text-lg font-medium leading-none text-[#C4A574]">{step.n}</span>
                     <span>
                       <span className="block text-sm font-medium">{step.t}</span>
-                      <span className="text-xs text-[#0F1C21]/55">{step.d}</span>
+                      <span className="text-xs text-[#122232]/55">{step.d}</span>
                     </span>
                   </li>
                 ))}
               </ol>
 
-              <div className="bg-[#0F1C21] px-5 py-5 text-white">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/55">
+              <div className="bg-[#122232] px-5 py-5 text-white">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C4A574]">
                   7-day money-back
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-white/85">
@@ -468,7 +468,7 @@ export default function ContactPage() {
                 </p>
                 <Link
                   href="/policies/cancellation-refund"
-                  className="mt-3 inline-block text-xs font-semibold uppercase tracking-[0.14em] text-[#9ecbb4] hover:text-white"
+                  className="mt-3 inline-block text-xs font-semibold uppercase tracking-[0.14em] text-[#E8D5A8] hover:text-white"
                 >
                   Refund policy →
                 </Link>
@@ -477,39 +477,85 @@ export default function ContactPage() {
           </aside>
         </div>
 
-        <section className="mt-16 border-t border-[#0F1C21]/10 pt-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#366F55]">
-            Before you write
-          </p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight">
-            Quick answers
+        <section className="mt-16">
+          <p className="text-center text-sm font-medium text-[#122232]/50">Everything you need to know</p>
+          <h2 className="mt-1 text-center text-2xl font-bold uppercase tracking-wide text-[#122232] md:text-3xl">
+            Frequently asked questions
           </h2>
-          <div className="mt-8 divide-y divide-[#0F1C21]/10 border-y border-[#0F1C21]/10">
-            {FAQS.map((item, index) => {
-              const open = openFaq === index
-              return (
-                <div key={item.q}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaq(open ? null : index)}
-                    className="flex w-full items-center justify-between gap-4 py-4 text-left"
-                  >
-                    <span className="text-sm font-medium sm:text-base">{item.q}</span>
-                    {open ? (
-                      <ChevronDown className="h-4 w-4 shrink-0 text-[#366F55]" />
-                    ) : (
-                      <Plus className="h-4 w-4 shrink-0 text-[#0F1C21]/40" />
-                    )}
-                  </button>
-                  {open ? (
-                    <p className="pb-4 pr-8 text-sm leading-relaxed text-[#0F1C21]/70">{item.a}</p>
-                  ) : null}
+          <div className="mt-8 space-y-3 lg:hidden">
+            {FAQS.map((item, index) => (
+              <ContactFaqCard
+                key={item.q}
+                question={item.q}
+                answer={item.a}
+                open={openFaq === index}
+                onToggle={() => setOpenFaq(openFaq === index ? null : index)}
+              />
+            ))}
+          </div>
+          <div className="mt-8 hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
+            {[FAQS.slice(0, Math.ceil(FAQS.length / 2)), FAQS.slice(Math.ceil(FAQS.length / 2))].map(
+              (column, columnIndex) => (
+                <div key={columnIndex} className="grid content-start gap-3">
+                  {column.map((item) => {
+                    const index = FAQS.findIndex((faq) => faq.q === item.q)
+                    return (
+                      <ContactFaqCard
+                        key={item.q}
+                        question={item.q}
+                        answer={item.a}
+                        open={openFaq === index}
+                        onToggle={() => setOpenFaq(openFaq === index ? null : index)}
+                      />
+                    )
+                  })}
                 </div>
               )
-            })}
+            )}
           </div>
         </section>
       </div>
+    </div>
+  )
+}
+
+function ContactFaqCard({
+  question,
+  answer,
+  open,
+  onToggle,
+}: {
+  question: string
+  answer: string
+  open: boolean
+  onToggle: () => void
+}) {
+  return (
+    <div
+      className={`overflow-hidden rounded-2xl border bg-white shadow-[0_8px_24px_rgba(24,114,84,0.06)] transition-colors ${
+        open ? 'border-[#187254]/35' : 'border-[#187254]/12'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center gap-3 px-4 py-4 text-left sm:px-5"
+      >
+        <span className="flex-1 text-[15px] font-semibold leading-snug text-[#122232]">{question}</span>
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
+            open ? 'bg-[#122232] text-white' : 'bg-[#F6F3EC] text-[#122232]'
+          }`}
+        >
+          {open ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+        </span>
+      </button>
+      {open ? (
+        <div className="border-t border-[#187254]/10 px-4 pb-5 pt-3 text-sm leading-relaxed text-[#122232]/70 sm:px-5">
+          {answer}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -527,7 +573,7 @@ function Field({
 }) {
   return (
     <div className={className}>
-      <label htmlFor={htmlFor} className="mb-2 block text-sm font-medium">
+      <label htmlFor={htmlFor} className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#122232]/70">
         {label}
       </label>
       {children}
@@ -547,14 +593,14 @@ function HelperCard({
   linkLabel: string
 }) {
   return (
-    <div className="mt-6 flex flex-col gap-3 border border-[#0F1C21]/10 bg-[#F7F8F7] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-[#C4A574]/40 bg-white px-4 py-4 shadow-[0_8px_24px_rgba(24,114,84,0.06)] sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p className="text-sm font-semibold">{title}</p>
-        <p className="mt-1 text-sm text-[#0F1C21]/65">{body}</p>
+        <p className="mt-1 text-sm text-[#122232]/65">{body}</p>
       </div>
       <Link
         href={href}
-        className="shrink-0 text-sm font-semibold uppercase tracking-[0.12em] text-[#366F55] hover:text-[#0F1C21]"
+        className="shrink-0 text-sm font-semibold uppercase tracking-[0.12em] text-[#187254] hover:text-[#122232]"
       >
         {linkLabel} →
       </Link>
@@ -576,15 +622,15 @@ function ActionTile({
   external?: boolean
 }) {
   const className =
-    'group flex flex-col gap-3 bg-white p-4 transition-colors hover:bg-[#F7F8F7]'
+    'group flex flex-col gap-3 bg-white p-4 transition-colors hover:bg-[#F6F3EC]'
   const inner = (
     <>
-      <span className="flex h-9 w-9 items-center justify-center border border-[#0F1C21]/10 text-[#366F55]">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#187254]/10 text-[#187254]">
         <Icon className="h-4 w-4" />
       </span>
       <span>
         <span className="block text-sm font-semibold">{title}</span>
-        <span className="mt-0.5 block text-xs leading-snug text-[#0F1C21]/55">{body}</span>
+        <span className="mt-0.5 block text-xs leading-snug text-[#122232]/55">{body}</span>
       </span>
     </>
   )

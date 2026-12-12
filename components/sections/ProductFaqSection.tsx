@@ -62,6 +62,52 @@ type ProductFaqSectionProps = {
   productFaqs?: { q: string; a: string }[]
 }
 
+function FaqCard({
+  faq,
+  open,
+  onToggle,
+}: {
+  faq: FaqItem
+  open: boolean
+  onToggle: () => void
+}) {
+  return (
+    <div
+      className={`overflow-hidden rounded-2xl border bg-white shadow-[0_8px_24px_rgba(24,114,84,0.06)] transition-colors ${
+        open ? 'border-[#187254]/35' : 'border-[#187254]/12'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center gap-3 px-4 py-4 text-left sm:px-5"
+      >
+        <span className="flex-1 text-[15px] font-semibold leading-snug text-gray-900">
+          {faq.question}
+        </span>
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
+            open ? 'bg-black text-white' : 'bg-gray-100 text-black'
+          }`}
+        >
+          {open ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+        </span>
+      </button>
+      {open ? (
+        <div className="border-t border-[#187254]/10 px-4 pb-5 pt-3 text-sm leading-relaxed text-gray-600 sm:px-5">
+          {faq.answer}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function splitInHalf<T>(items: T[]): [T[], T[]] {
+  const midpoint = Math.ceil(items.length / 2)
+  return [items.slice(0, midpoint), items.slice(midpoint)]
+}
+
 export default function ProductFaqSection({ productFaqs = [] }: ProductFaqSectionProps) {
   const faqs: FaqItem[] = [
     ...productFaqs.map((faq, index) => ({
@@ -73,58 +119,43 @@ export default function ProductFaqSection({ productFaqs = [] }: ProductFaqSectio
   ]
   const [expandedFaqId, setExpandedFaqId] = useState<string | null>(null)
   const [faqsExpanded, setFaqsExpanded] = useState(false)
+  const mobileFaqs = faqsExpanded ? faqs : faqs.slice(0, MOBILE_VISIBLE_FAQS)
+  const desktopFaqs = faqsExpanded ? faqs : faqs.slice(0, DESKTOP_VISIBLE_FAQS)
+  const [desktopLeft, desktopRight] = splitInHalf(desktopFaqs)
   const mobileHiddenFaqs = Math.max(0, faqs.length - MOBILE_VISIBLE_FAQS)
   const desktopHiddenFaqs = Math.max(0, faqs.length - DESKTOP_VISIBLE_FAQS)
+  const toggleFaq = (id: string) => setExpandedFaqId((current) => (current === id ? null : id))
 
   return (
     <section className="w-full bg-[#F6F3EC] pb-4 pt-4 md:pb-8 md:pt-6">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:max-w-6xl lg:px-8">
         <p className="text-center text-sm font-medium text-gray-500">Everything you need to know</p>
         <h2 className="mt-1 text-center text-2xl font-bold uppercase tracking-wide text-black md:text-3xl">
           Frequently asked questions
         </h2>
-        <div className="mt-6 space-y-3">
-          {faqs.map((faq, index) => {
-            const open = expandedFaqId === faq.id
-            const rowClass = faqsExpanded
-              ? ''
-              : index < MOBILE_VISIBLE_FAQS
-                ? ''
-                : index < DESKTOP_VISIBLE_FAQS
-                  ? 'hidden md:block'
-                  : 'hidden'
-            return (
-              <div
-                key={faq.id}
-                className={`overflow-hidden rounded-2xl border bg-white shadow-[0_8px_24px_rgba(24,114,84,0.06)] transition-colors ${
-                  open ? 'border-[#187254]/35' : 'border-[#187254]/12'
-                } ${rowClass}`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setExpandedFaqId(open ? null : faq.id)}
-                  aria-expanded={open}
-                  className="flex w-full items-center gap-3 px-4 py-4 text-left sm:px-5"
-                >
-                  <span className="flex-1 text-[15px] font-semibold leading-snug text-gray-900">
-                    {faq.question}
-                  </span>
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
-                      open ? 'bg-black text-white' : 'bg-gray-100 text-black'
-                    }`}
-                  >
-                    {open ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                  </span>
-                </button>
-                {open ? (
-                  <div className="border-t border-[#187254]/10 px-4 pb-5 pt-3 text-sm leading-relaxed text-gray-600 sm:px-5">
-                    {faq.answer}
-                  </div>
-                ) : null}
-              </div>
-            )
-          })}
+        <div className="mt-6 space-y-3 lg:hidden">
+          {mobileFaqs.map((faq) => (
+            <FaqCard
+              key={faq.id}
+              faq={faq}
+              open={expandedFaqId === faq.id}
+              onToggle={() => toggleFaq(faq.id)}
+            />
+          ))}
+        </div>
+        <div className="mt-6 hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
+          {[desktopLeft, desktopRight].map((column, columnIndex) => (
+            <div key={columnIndex} className="grid content-start gap-3">
+              {column.map((faq) => (
+                <FaqCard
+                  key={faq.id}
+                  faq={faq}
+                  open={expandedFaqId === faq.id}
+                  onToggle={() => toggleFaq(faq.id)}
+                />
+              ))}
+            </div>
+          ))}
         </div>
         {!faqsExpanded && mobileHiddenFaqs > 0 ? (
           <div className={`mt-6 flex justify-center ${desktopHiddenFaqs === 0 ? 'md:hidden' : ''}`}>

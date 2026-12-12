@@ -14,6 +14,7 @@ const FOOTER_LINKS = {
     { name: 'Elite pack', href: '/products/elite-pack' },
     { name: 'LYTE', href: '/products/lyte' },
     { name: 'Blog', href: '/blogs' },
+    { name: 'In the media', href: '/media' },
   ],
   social: [
     { name: 'Instagram', href: INSTAGRAM_HREF, external: true },

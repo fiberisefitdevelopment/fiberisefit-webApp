@@ -111,7 +111,7 @@ export default function Header() {
     { name: 'CONTACT', href: '/contact-us?from=nav' },
     { name: 'LYTE', href: '/lyte' },
     { name: 'BLOGS', href: '/blogs' },
-    { name: 'BUY', href: '/#products' },
+    { name: 'MEDIA', href: '/media' },
   ]
 
   const mobileProducts = [
@@ -302,10 +302,8 @@ export default function Header() {
 
             <div className="flex-1 overflow-y-auto px-3 py-4">
               {navLinks.map((link, index) => {
-                const active =
-                  link.href === '/#products'
-                    ? pathname === '/'
-                    : pathname === link.href.split('?')[0] || pathname.startsWith(`${link.href.split('?')[0]}/`)
+                const path = link.href.split('?')[0]
+                const active = pathname === path || pathname.startsWith(`${path}/`)
                 const showProducts = link.name === 'BLOGS'
                 return (
                   <div key={link.name}>

@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 
 export const PRESS_LOGOS = [
   {
@@ -124,8 +125,10 @@ type FeaturedOnMarqueeProps = {
 export default function FeaturedOnMarquee({ variant = 'section' }: FeaturedOnMarqueeProps) {
   if (variant === 'compact') {
     return (
-      <div
-        className="mb-4 md:mb-4 max-md:relative max-md:left-1/2 max-md:w-screen max-md:max-w-[100vw] max-md:-translate-x-1/2 md:w-full md:left-auto md:translate-x-0"
+      <Link
+        href="/media"
+        aria-label="Featured on. Open media coverage."
+        className="mb-4 block cursor-pointer md:mb-4 max-md:relative max-md:left-1/2 max-md:w-screen max-md:max-w-[100vw] max-md:-translate-x-1/2 md:w-full md:left-auto md:translate-x-0"
       >
         <div className="w-full bg-white overflow-hidden pt-2 pb-2.5 md:pt-2.5 md:pb-3.5 rounded-none px-4 sm:px-6 md:px-4">
           <p className="text-[10px] md:text-[11px] tracking-[0.35em] uppercase text-[#102333]/60 mb-2 md:mb-2.5 px-0.5">
@@ -135,13 +138,13 @@ export default function FeaturedOnMarquee({ variant = 'section' }: FeaturedOnMar
             <MarqueeTrack gapClass="gap-7 md:gap-12" compact />
           </div>
         </div>
-      </div>
+      </Link>
     )
   }
 
   return (
     <section className="w-full bg-white overflow-hidden pt-8 pb-2 md:pt-10 md:pb-4">
-      <div className="w-full px-4 sm:px-6 lg:px-8">
+      <Link href="/media" aria-label="Featured on. Open media coverage." className="block w-full cursor-pointer px-4 sm:px-6 lg:px-8">
         <div className="mb-4 flex items-center justify-center gap-3 md:mb-5">
           <span className="h-px w-7 bg-[#8a7a62]/45 md:w-10" />
           <p className="text-[10px] md:text-xs font-semibold tracking-[0.35em] uppercase text-[#8a7a62]">
@@ -154,7 +157,7 @@ export default function FeaturedOnMarquee({ variant = 'section' }: FeaturedOnMar
             <MarqueeTrack gapClass="gap-0" dividers />
           </div>
         </div>
-      </div>
+      </Link>
     </section>
   )
 }

@@ -156,8 +156,15 @@ export default function ReelCard({
           />
         </div>
 
+        <img
+          src="/icons/fiberise-mark-white.png"
+          alt=""
+          aria-hidden
+          className="pointer-events-none absolute right-2.5 top-2.5 z-30 h-3.5 w-auto select-none opacity-90 drop-shadow-[0_1px_1px_rgba(18,34,50,0.45)] md:h-4"
+        />
+
         {!isActive && (
-          <div className="absolute top-3 right-3 pointer-events-none z-10">
+          <div className="absolute top-3 left-3 pointer-events-none z-10">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2F0EB]/25 backdrop-blur-md ring-1 ring-[#F2F0EB]/35 md:h-9 md:w-9">
               <Play
                 className="ml-0.5 h-3.5 w-3.5 text-[#F5F0E6] md:h-4 md:w-4"
@@ -168,7 +175,7 @@ export default function ReelCard({
         )}
 
         {isActive && (
-          <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
+          <div className="absolute top-3 left-3 z-20 flex items-center gap-2">
             <div className="pointer-events-none hidden h-8 w-8 items-center justify-center rounded-full bg-[#F2F0EB]/25 backdrop-blur-md ring-1 ring-[#F2F0EB]/35 opacity-0 group-hover:flex group-hover:opacity-100 md:h-9 md:w-9">
               <Pause className="h-3.5 w-3.5 text-[#F5F0E6] md:h-4 md:w-4" fill="currentColor" />
             </div>

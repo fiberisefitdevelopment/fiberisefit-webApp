@@ -256,7 +256,7 @@ function ProductCard({
       } ${className}`}
     >
       {isPopular ? (
-        <span className="absolute -top-3 left-1/2 z-20 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-[#122232] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#f0cf82] shadow-md">
+        <span className="absolute -top-3 left-1/2 z-20 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-[#122232] px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-[#f0cf82] shadow-md md:whitespace-normal md:px-3 md:py-1 md:text-[10px] md:tracking-[0.14em]">
           ★ Most popular
         </span>
       ) : null}
@@ -269,7 +269,7 @@ function ProductCard({
         <div className="relative aspect-square w-full overflow-hidden rounded-[22px] group">
           <CatalogCardImage product={product} />
           {isUltimate(product.title) ? (
-            <span className="pointer-events-none absolute left-0 top-5 z-20 inline-flex items-center rounded-r-full bg-black py-[7px] pl-3 pr-3.5 text-[11px] font-semibold tracking-wide text-white shadow-[4px_8px_16px_rgba(0,0,0,0.16)] after:absolute after:left-0 after:top-full after:content-[''] after:border-r-[7px] after:border-t-[7px] after:border-r-transparent after:border-t-neutral-800">
+            <span className="pointer-events-none absolute left-0 top-3.5 z-20 inline-flex items-center whitespace-nowrap rounded-r-full bg-black py-1 pl-2 pr-2.5 text-[9px] font-semibold tracking-wide text-white shadow-[4px_8px_16px_rgba(0,0,0,0.16)] after:absolute after:left-0 after:top-full after:border-r-[6px] after:border-t-[6px] after:border-r-transparent after:border-t-neutral-800 after:content-[''] md:top-5 md:py-[7px] md:pl-3 md:pr-3.5 md:text-[11px] md:after:border-r-[7px] md:after:border-t-[7px]">
               Free LYTE BAND
             </span>
           ) : null}
@@ -291,14 +291,14 @@ function ProductCard({
         </div>
       </Link>
 
-      <div className="flex flex-1 flex-col px-5 pb-5 pt-4 text-left">
+      <div className="flex flex-1 flex-col px-4 pb-5 pt-4 text-left md:px-5">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#122232]/40">
           Weight management
         </p>
         <Link
           href={`/products/${product.slug}`}
           tabIndex={ariaHidden ? -1 : undefined}
-          className="mt-1 text-[1.35rem] font-semibold leading-tight text-[#122232]"
+          className="mt-1 whitespace-nowrap text-[1.05rem] font-semibold leading-none text-[#122232] md:whitespace-normal md:text-[1.35rem] md:leading-tight"
         >
           {cfg.title}
         </Link>
@@ -344,7 +344,7 @@ function ProductCard({
               onAddToCart(product, comparePrice)
             }}
             disabled={!isAvailable}
-            className={`flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full border text-[13px] font-semibold tracking-wide transition-colors active:scale-[0.99] ${
+            className={`flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border text-[13px] font-semibold tracking-wide transition-colors active:scale-[0.99] md:w-auto md:flex-1 ${
               !isAvailable
                 ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
                 : inCart
@@ -355,7 +355,7 @@ function ProductCard({
             }`}
           >
             {inCart ? <Check className="h-4 w-4" strokeWidth={2.75} /> : <ShoppingCart className="h-4 w-4" strokeWidth={2.25} />}
-            {inCart ? 'Added' : 'Add to Cart'}
+            <span className="hidden md:inline">{inCart ? 'Added' : 'Add to Cart'}</span>
           </button>
           <button
             type="button"

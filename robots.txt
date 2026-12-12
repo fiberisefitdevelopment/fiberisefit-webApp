@@ -5,11 +5,15 @@ Disallow: /login/
 Disallow: /checkout/
 Disallow: /cart/
 Disallow: /account/
+Disallow: /wishlist
+Disallow: /track
 Disallow: /private/
 Disallow: /temp/
 Disallow: /guide/
 Disallow: /contact/amazon
 Disallow: /contact/marketplace
+Disallow: /offers/
+Disallow: /offer/
 Disallow: /_next/
 
 Content-Signal: ai-train=yes, search=yes, ai-input=yes

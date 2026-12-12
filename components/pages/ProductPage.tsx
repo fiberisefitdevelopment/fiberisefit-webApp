@@ -16,6 +16,7 @@ import ProductFaqSection from '@/components/sections/ProductFaqSection'
 import ReelsSection from '@/components/sections/ReelsSection'
 import EnergyResetSection from '@/components/sections/EnergyResetSection'
 import PaymentIcons from '@/components/PaymentIcons'
+import { FyberWordmark } from '@/components/FyberWordmark'
 import FeaturedOnMarquee from '@/components/sections/FeaturedOnMarquee'
 import WishlistButton from '@/components/wishlist/WishlistButton'
 import ResultsTimeline from '@/components/sections/ResultsTimeline'
@@ -695,7 +696,7 @@ function ProductPageLegacy({
   const displayServings = getServings(product.title)
 
   return (
-    <div className="min-h-screen pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="min-h-screen overflow-x-hidden pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">
       {slug === 'bogo' && bogoTimeLeftText && (
         <div className={`fixed left-0 right-0 z-30 ${activeCampaign ? 'top-[108px]' : 'top-[104px]'} bg-[#187254] text-white shadow-md`}>
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
@@ -940,9 +941,7 @@ function ProductPageLegacy({
                   <FeaturedOnMarquee variant="compact" />
                   <div className="mb-1 flex items-start justify-between gap-3">
                     <h1>
-                      <span className="block text-4xl md:text-2xl uppercase tracking-wider text-[#187254] font-semibold">
-                        Fyber
-                      </span>
+                      <FyberWordmark className="mb-1 h-7 w-auto text-[#10242C] md:h-8" />
                       <span className="block text-xl md:text-2xl font-light text-black leading-tight mt-0.5">
                         Weight Management Solution
                       </span>

@@ -350,12 +350,12 @@ export default function TransformationProductPage({
 
   return (
     <div
-      className="min-h-screen pb-24 pt-[5.5rem] font-sans"
+      className="min-h-screen overflow-x-hidden pb-24 pt-[5.5rem] font-sans"
       style={{ background: CREAM, color: NAVY }}
     >
       <section className="mx-auto max-w-[1600px] px-4 pb-8 pt-3 lg:px-8 lg:pb-10 lg:pt-6">
         <div className="flex flex-col lg:flex-row lg:items-start">
-        <div className="w-full pb-8 lg:sticky lg:top-[5.5rem] lg:w-1/2 lg:self-start lg:bg-[#F6F3EC] lg:pr-6 lg:pb-10">
+        <div className="w-full pb-8 lg:sticky lg:top-[5.5rem] lg:w-1/2 lg:self-start lg:bg-[#F6F3EC] lg:pr-6 lg:pb-4">
           <div className="relative w-full overflow-hidden rounded-xl" style={{ background: CREAM }}>
             <div className="relative aspect-square w-full">
               <SlidingImageGallery
@@ -385,7 +385,7 @@ export default function TransformationProductPage({
           )}
         </div>
 
-        <div className="mt-6 flex min-w-0 w-full flex-col overflow-x-hidden pb-4 lg:mt-0 lg:w-1/2 lg:pl-6">
+        <div className="mt-6 flex min-w-0 w-full flex-col overflow-x-hidden pb-4 lg:mt-0 lg:max-h-[calc(100vh-5.5rem)] lg:w-1/2 lg:overflow-y-auto lg:overscroll-y-auto lg:pl-6 lg:pr-3 lg:pb-6 lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin] lg:[scrollbar-color:rgba(18,34,50,0.45)_transparent] lg:[&::-webkit-scrollbar]:w-2 lg:[&::-webkit-scrollbar-thumb]:rounded-full lg:[&::-webkit-scrollbar-thumb]:bg-[#122232]/40 lg:[&::-webkit-scrollbar-track]:bg-transparent">
           <div className="flex items-start justify-between gap-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: GOLD }}>
               {C.eyebrow}
@@ -552,13 +552,15 @@ export default function TransformationProductPage({
       </section>
 
       <section className="text-white" style={{ background: NAVY }}>
-        <div className="mx-auto grid max-w-[1600px] grid-cols-2 gap-4 px-4 py-5 md:grid-cols-4 lg:px-8">
+        <div className="mx-auto grid max-w-[1600px] grid-cols-2 gap-x-2 gap-y-3 px-3 py-4 sm:gap-x-4 sm:px-4 md:grid-cols-4 md:gap-4 md:py-5 lg:px-8">
           {C.trust.map((item, i) => {
             const Icon = [Award, ShieldCheck, Star, Truck][i] ?? Award
             return (
-              <div key={item.label} className="flex items-center gap-3">
-                <Icon className="h-5 w-5 shrink-0" style={{ color: GOLD }} />
-                <span className="text-sm">{item.label}</span>
+              <div key={item.label} className="flex items-center gap-1.5 sm:gap-2 md:gap-3">
+                <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 md:h-5 md:w-5" style={{ color: GOLD }} />
+                <span className="whitespace-nowrap text-[10px] leading-none tracking-tight min-[380px]:text-[11px] sm:text-sm">
+                  {item.label}
+                </span>
               </div>
             )
           })}

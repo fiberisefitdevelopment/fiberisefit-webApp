@@ -10,7 +10,6 @@ import {
   ShieldCheck,
   Truck,
   Gift,
-  Info,
   ShoppingCart,
   ArrowRight,
   RotateCcw,
@@ -35,6 +34,8 @@ import ResultsTimeline from '@/components/sections/ResultsTimeline'
 import OfferBenefitsSection from '@/components/sections/OfferBenefitsSection'
 import ReelsSection from '@/components/sections/ReelsSection'
 import AssortedFlavourChips from '@/components/AssortedFlavourChips'
+import PaymentIcons from '@/components/PaymentIcons'
+import { FyberWordmark } from '@/components/FyberWordmark'
 import { formatInr } from '@/lib/utils'
 import { useComboCelebrationTrigger } from '@/hooks/useComboCelebrationTrigger'
 
@@ -291,6 +292,7 @@ export default function SpecialOfferPage({
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [imageError, setImageError] = useState<Record<string, boolean>>({})
   const [quantity, setQuantity] = useState(1)
+  const [couponApplied, setCouponApplied] = useState(false)
   const [isCheckingOut, setIsCheckingOut] = useState(false)
   const [galleryAutoPlay, setGalleryAutoPlay] = useState(true)
   const [shopifyDescriptionHtml, setShopifyDescriptionHtml] = useState<Record<string, string>>(
@@ -343,7 +345,8 @@ export default function SpecialOfferPage({
     comboOffer && quantity >= comboOffer.minQty && quantity <= comboMaxQty
   )
   const lineTotal = selectedPackage.price * quantity
-  const discountAmount = !comboEligible
+  const discountActive = comboEligible && couponApplied
+  const discountAmount = !discountActive
     ? 0
     : selectedPackage.id === 'ultimate'
       ? Math.min(ULTIMATE_COMBO_AMOUNT, lineTotal)
@@ -352,9 +355,13 @@ export default function SpecialOfferPage({
         : Math.round((lineTotal * STARTER_COMBO_PERCENT) / 100)
   const payable = lineTotal - discountAmount
   useComboCelebrationTrigger(
-    comboEligible,
+    discountActive,
     comboOffer ? { code: comboOffer.code, detail: comboOffer.detail } : undefined
   )
+
+  useEffect(() => {
+    if (!comboEligible) setCouponApplied(false)
+  }, [comboEligible])
 
   useEffect(() => {
     let cancelled = false
@@ -425,6 +432,7 @@ export default function SpecialOfferPage({
   const handleSelectPackage = (pkg: PackageOption) => {
     setSelectedPackage(pkg)
     setQuantity(1)
+    setCouponApplied(false)
     setSelectedImageIndex(0)
     setImageError({})
     setGalleryAutoPlay(true)
@@ -488,7 +496,7 @@ export default function SpecialOfferPage({
                   flavor: 'Assorted Flavours',
                 },
               ],
-              ...(specialOfferDiscountCode(pack.id, currentQuantity)
+              ...(couponApplied && specialOfferDiscountCode(pack.id, currentQuantity)
                 ? { discountCode: specialOfferDiscountCode(pack.id, currentQuantity) }
                 : {}),
               ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
@@ -603,6 +611,61 @@ export default function SpecialOfferPage({
         : 30
   const packStory = PACK_STORIES[selectedPackage.id]
 
+  const applyComboDiscount = () => {
+    if (!comboOffer) return
+    if (!comboEligible) {
+      setQuantity((current) => Math.max(current, comboOffer.minQty))
+      setCouponApplied(true)
+      return
+    }
+    setCouponApplied((applied) => !applied)
+  }
+
+  const renderDiscountChip = (className: string) => {
+    if (!comboOffer || quantity > comboMaxQty) return null
+    return (
+      <div className={className} title={comboOffer.title}>
+        <Gift
+          className={`h-4 w-4 shrink-0 ${discountActive ? 'text-[#187254]' : 'text-[#C48A2A]'}`}
+          strokeWidth={1.75}
+        />
+        <span
+          className={`min-w-0 flex-1 truncate text-[12px] font-semibold sm:text-[13px] ${
+            discountActive ? 'text-[#187254]' : 'text-[#6A4A16]'
+          }`}
+        >
+          {discountActive ? (
+            <>
+              Coupon applied
+              <span className="ml-1 font-bold">{comboOffer.code}</span>
+            </>
+          ) : (
+            <>
+              {comboOffer.prompt}
+              <span className="ml-1 font-bold text-[#2F7A4F]">{comboOffer.code}</span>
+            </>
+          )}
+        </span>
+        <button
+          type="button"
+          onClick={applyComboDiscount}
+          aria-pressed={discountActive}
+          className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold tracking-wide ${
+            discountActive
+              ? 'bg-[#187254] text-white'
+              : 'bg-[#1F5C3F] text-white hover:bg-[#174A33]'
+          }`}
+        >
+          {discountActive ? 'Applied' : 'Apply'}
+        </button>
+      </div>
+    )
+  }
+
+  const discountChipClass = discountActive
+    ? 'border-[#187254]/25 bg-[#EAF6F0]'
+    : 'border-[#F3E2B8] bg-[#FBF4E3]'
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#faf8f5] pt-[4.75rem]">
       <div className="hidden md:block bg-[#187254] text-white py-2.5 px-4 text-center text-xs sm:text-sm font-semibold tracking-wider uppercase">
@@ -691,18 +754,25 @@ export default function SpecialOfferPage({
 
             <div className="order-2 w-full lg:w-1/2 min-w-0 px-3 sm:px-6 lg:px-0 lg:pl-6 pt-3 md:pt-8 lg:pt-4 space-y-2 lg:space-y-4 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto overflow-x-hidden max-md:overflow-x-clip lg:pr-2 scrollbar-hide">
               <div className="rounded-2xl border border-[#EEEAE3] bg-white p-2.5 shadow-[0_1px_8px_rgba(40,40,40,0.04)] sm:p-4">
-                <div className="flex items-start justify-between gap-2 sm:gap-4">
-                  <div className="min-w-0">
-                    <h1 className="min-w-0">
-                      <span className="block text-[11px] font-bold uppercase tracking-[0.18em] text-[#2F7A4F] sm:text-[15px]">
-                        FYBER
-                      </span>
-                      <span className="mt-0.5 block text-[17px] font-extrabold leading-[1.15] tracking-tight text-[#171717] sm:text-[26px]">
-                        Weight Management Solution
-                      </span>
-                      <span className="sr-only">{selectedPackage.name}</span>
-                    </h1>
-                    <button
+                <div>
+                  <div className="flex items-start justify-between gap-2 sm:gap-4">
+                    <FyberWordmark className="h-7 w-auto text-[#10242C] sm:h-8" />
+                    <div className="flex shrink-0 items-center gap-1.5 rounded-xl border border-[#D7E8DC] bg-[#EAF5EE] px-2 py-1.5 sm:gap-2 sm:px-3.5 sm:py-2.5">
+                      <Users className="h-4 w-4 text-[#2F7A4F] sm:h-6 sm:w-6" strokeWidth={1.8} />
+                      <p className="text-[9px] font-semibold leading-tight text-[#2F7A4F] sm:text-[12px]">
+                        Trusted by
+                        <br />
+                        50,000+ Customers
+                      </p>
+                    </div>
+                  </div>
+                  <h1 className="mt-0.5">
+                    <span className="block whitespace-nowrap text-[15px] font-extrabold leading-none tracking-tight text-[#171717] min-[390px]:text-[17px] sm:text-[26px]">
+                      Weight Management Solution
+                    </span>
+                    <span className="sr-only">{selectedPackage.name}</span>
+                  </h1>
+                  <button
                       type="button"
                       onClick={() =>
                         document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })
@@ -731,15 +801,6 @@ export default function SpecialOfferPage({
                         reviews)
                       </span>
                     </button>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5 rounded-xl border border-[#D7E8DC] bg-[#EAF5EE] px-2 py-1.5 sm:gap-2 sm:px-3.5 sm:py-2.5">
-                    <Users className="h-4 w-4 text-[#2F7A4F] sm:h-6 sm:w-6" strokeWidth={1.8} />
-                    <p className="text-[9px] font-semibold leading-tight text-[#2F7A4F] sm:text-[12px]">
-                      Trusted by
-                      <br />
-                      50,000+ Customers
-                    </p>
-                  </div>
                 </div>
                 <div className="mt-2 sm:mt-4">
                   <BenefitStrip />
@@ -785,67 +846,41 @@ export default function SpecialOfferPage({
               )}
               <AssortedFlavourChips variant="offer" />
 
-              <div className="flex items-center gap-2 sm:gap-3">
-                <div className="flex h-11 shrink-0 items-center rounded-full border border-[#E4E4E4] bg-white px-1">
-                  <button
-                    type="button"
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="flex h-full items-center px-3 text-[#6B6B6B] hover:text-black"
-                    aria-label="Decrease quantity"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </button>
-                  <span className="min-w-[1.5rem] text-center text-sm font-bold text-[#171717]">
-                    {quantity}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setQuantity(quantity + 1)}
-                    className="flex h-full items-center px-3 text-[#6B6B6B] hover:text-black"
-                    aria-label="Increase quantity"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </div>
-                {comboOffer && quantity <= comboMaxQty ? (
-                  <button
-                    type="button"
-                    onClick={() => setQuantity((current) => Math.max(current, comboOffer.minQty))}
-                    className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border px-3 py-2 text-left transition-colors ${
-                      comboEligible
-                        ? 'border-[#187254]/25 bg-[#EAF6F0]'
-                        : 'border-[#F3E2B8] bg-[#FBF4E3]'
-                    }`}
-                    title={comboOffer.title}
-                  >
-                    <Gift
-                      className={`h-4 w-4 shrink-0 ${comboEligible ? 'text-[#187254]' : 'text-[#C48A2A]'}`}
-                      strokeWidth={1.75}
-                    />
-                    <span
-                      className={`min-w-0 flex-1 truncate text-[12px] font-semibold sm:text-[13px] ${
-                        comboEligible ? 'text-[#187254]' : 'text-[#6A4A16]'
-                      }`}
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-5">
+                  <div className="flex h-11 shrink-0 items-center rounded-full border border-[#E4E4E4] bg-white px-1">
+                    <button
+                      type="button"
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      className="flex h-full items-center px-3 text-[#6B6B6B] hover:text-black"
+                      aria-label="Decrease quantity"
                     >
-                      {comboEligible ? (
-                        <>
-                          Coupon applied
-                          <span className="ml-1 font-bold">{comboOffer.code}</span>
-                        </>
-                      ) : (
-                        <>
-                          {comboOffer.prompt}
-                          <span className="ml-1 font-bold text-[#2F7A4F]">{comboOffer.code}</span>
-                        </>
-                      )}
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <span className="min-w-[1.5rem] text-center text-sm font-bold text-[#171717]">
+                      {quantity}
                     </span>
-                    <Info
-                      className={`h-4 w-4 shrink-0 ${comboEligible ? 'text-[#187254]' : 'text-[#C48A2A]'}`}
-                      strokeWidth={1.75}
+                    <button
+                      type="button"
+                      onClick={() => setQuantity(quantity + 1)}
+                      className="flex h-full items-center px-3 text-[#6B6B6B] hover:text-black"
+                      aria-label="Increase quantity"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="ml-auto flex h-11 min-w-0 flex-1 items-center justify-end lg:hidden" aria-label="Accepted payment methods">
+                    <PaymentIcons
+                      className="!flex-nowrap w-full items-center justify-end !gap-1.5 min-[390px]:!gap-2"
+                      iconClassName="h-6 w-7 shrink-0 object-contain min-[360px]:h-7 min-[360px]:w-8 min-[390px]:h-8 min-[390px]:w-9"
                     />
-                  </button>
-                ) : (
-                  <div className="min-w-0 flex-1" />
+                  </div>
+                  {renderDiscountChip(
+                    `hidden h-11 min-w-0 flex-1 items-center gap-2 rounded-full border px-3 text-left transition-colors lg:flex ${discountChipClass}`
+                  )}
+                </div>
+                {renderDiscountChip(
+                  `flex h-11 w-full items-center gap-2 rounded-full border px-3 text-left transition-colors lg:hidden ${discountChipClass}`
                 )}
               </div>
 
