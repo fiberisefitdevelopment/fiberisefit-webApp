@@ -118,7 +118,6 @@ export default function Header() {
     { name: 'Transformation Pack', href: '/products/transformation-pack' },
     { name: 'Ultimate Pack', href: '/products/ultimate-pack' },
     { name: 'Elite Pack', href: '/products/elite-pack' },
-    { name: 'Special Offer', href: '/special-offer' },
   ]
 
   return (
