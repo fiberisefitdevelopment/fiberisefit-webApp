@@ -28,7 +28,7 @@ import {
 } from '@/lib/starter-pack-hero'
 import { trackInitiateCheckout, trackViewContent } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
-import { launchGokwikCheckout } from '@/lib/gokwik'
+import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
 import SlidingImageGallery from '@/components/SlidingImageGallery'
 import MoneyBackGuarantee from '@/components/sections/MoneyBackGuarantee'
 import ResultsTimeline from '@/components/sections/ResultsTimeline'
@@ -279,6 +279,7 @@ export default function SpecialOfferPage({
   const [imageError, setImageError] = useState<Record<string, boolean>>({})
   const [quantity, setQuantity] = useState(1)
   const [isCheckingOut, setIsCheckingOut] = useState(false)
+  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
   const [galleryAutoPlay, setGalleryAutoPlay] = useState(true)
   const [shopifyDescriptionHtml, setShopifyDescriptionHtml] = useState<Record<string, string>>(
     () => ({ ...initialDescriptions })
@@ -408,53 +409,56 @@ export default function SpecialOfferPage({
     if (isCheckingOut) return
     const pack = selectedPackage
     const currentQuantity = quantity
-    void (async () => {
-      setIsCheckingOut(true)
-      try {
-        const response = await fetch('/api/checkout/create', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            items: [
+    void requireVerifiedPhone({
+      orderLabel: `FYBER ${pack.name}`,
+      orderTotal: pack.price * currentQuantity,
+      onVerified: async (token, phoneDigits) => {
+        setIsCheckingOut(true)
+        try {
+          const response = await fetch('/api/checkout/create', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({
+              items: [
+                {
+                  id: pack.variantId,
+                  quantity: currentQuantity,
+                  flavor: 'Assorted Flavours',
+                },
+              ],
+              ...(pack.id === 'starter' && currentQuantity >= STARTER_COMBO_MIN_QTY
+                ? { discountCode: STARTER_COMBO_CODE }
+                : {}),
+              ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
+              ...openAiCheckoutFields(),
+            }),
+          })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok || !data.checkoutUrl) {
+            throw new Error(data.error || 'Failed to start checkout')
+          }
+
+          trackInitiateCheckout(
+            [
               {
-                id: pack.variantId,
+                contentName: `FYBER ${pack.name}`,
+                contentIds: [pack.shopifyId, pack.variantId],
+                value: pack.price * currentQuantity,
                 quantity: currentQuantity,
-                flavor: 'Assorted Flavours',
               },
             ],
-            ...(pack.id === 'starter' && currentQuantity >= STARTER_COMBO_MIN_QTY
-              ? { discountCode: STARTER_COMBO_CODE }
-              : {}),
-            ...openAiCheckoutFields(),
-          }),
-        })
-        const data = await response.json().catch(() => ({}))
-        if (!response.ok || (!data.checkoutUrl && !data.cartId)) {
-          throw new Error(data.error || 'Failed to start checkout')
+            pack.price * currentQuantity
+          )
+          window.location.href = data.checkoutUrl
+        } catch (error) {
+          setIsCheckingOut(false)
+          throw error
         }
-
-        trackInitiateCheckout(
-          [
-            {
-              contentName: `FYBER ${pack.name}`,
-              contentIds: [pack.shopifyId, pack.variantId],
-              value: pack.price * currentQuantity,
-              quantity: currentQuantity,
-            },
-          ],
-          pack.price * currentQuantity
-        )
-        await launchGokwikCheckout({
-          cartId: data.cartId,
-          checkoutUrl: data.checkoutUrl,
-        })
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Failed to start checkout'
-        alert(message)
-      } finally {
-        setIsCheckingOut(false)
-      }
-    })()
+      },
+    })
   }
 
   const goToGalleryImage = (direction: 'next' | 'prev') => {
@@ -920,6 +924,7 @@ export default function SpecialOfferPage({
         productSlug={selectedPackage.handle}
         productTitle={selectedPackage.name}
       />
+      {checkoutOtpModal}
     </div>
   )
 }

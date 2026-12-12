@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { useComboCelebrationTrigger } from '@/hooks/useComboCelebrationTrigger'
 import {
   X,
@@ -26,6 +27,8 @@ import { STARTER_COMBO_CODE, fitComboCodeFor } from '@/lib/starter-combo'
 import { trackInitiateCheckout } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
 import { launchGokwikCheckout, type GokwikCheckoutPayload } from '@/lib/gokwik'
+import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
+import { isJuneTransformCampaignPath, shouldAutoApplyCampaign } from '@/lib/campaign-scope'
 import Image from 'next/image'
 import Link from 'next/link'
 
@@ -114,26 +117,22 @@ function TrustRow() {
 }
 
 export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps) {
-  const { isOpen, items, closeCart, updateQuantity, removeItem, getTotal, paymentMethod, getItemCount } =
+  const { isOpen, items, closeCart, updateQuantity, removeItem, getTotal, getItemCount } =
     useCartStore()
-  const setPaymentMethod = useCartStore((state) => state.setPaymentMethod) || useCartStore.getState().setPaymentMethod
   const { loading: authLoading } = useAuth()
+  const pathname = usePathname()
   const { activeCampaign } = useCampaignStore()
-  const isCampaignValid = Boolean(
-    activeCampaign && new Date().getTime() < new Date(activeCampaign.expiresAt).getTime()
-  )
-  const hasBogo = items.some((item) => item.handle === 'bogo')
+  const isCampaignValid = shouldAutoApplyCampaign(activeCampaign, {
+    onCampaignPage: isJuneTransformCampaignPath(pathname),
+  })
   const pdCheckoutDiscountCode = getPdCheckoutDiscountCode(items)
-  const hasJuneTransform =
-    items.some((item) => item.handle === 'transformation-pack') &&
-    isCampaignValid &&
-    activeCampaign?.slug === 'june-transform'
   const [isProcessingCheckout, setIsProcessingCheckout] = useState(false)
   const [promoCode, setPromoCode] = useState('')
   const [promoApplied, setPromoApplied] = useState(false)
   const [promoError, setPromoError] = useState<string | null>(null)
   const [promoOpen, setPromoOpen] = useState(true)
   const [pendingCheckout, setPendingCheckout] = useState<GokwikCheckoutPayload | null>(null)
+  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
   const itemCount = getItemCount()
   const starterComboCode = fitComboCodeFor(items)
   useComboCelebrationTrigger(Boolean(starterComboCode))
@@ -176,7 +175,7 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
     setPendingCheckout(null)
   }
 
-  const startCheckout = async () => {
+  const startCheckout = async (token?: string | null, phoneDigits?: string) => {
     setIsProcessingCheckout(true)
     try {
       const cartItems = items.map((item) => ({
@@ -187,15 +186,15 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
 
       const response = await fetch('/api/checkout/create', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           items: cartItems,
-          discountCode:
-            promoCode.trim() ||
-            starterComboCode ||
-            (paymentMethod === 'prepaid' && hasBogo ? 'PREPAID200' : undefined) ||
-            pdCheckoutDiscountCode,
+          discountCode: promoCode.trim() || starterComboCode || pdCheckoutDiscountCode,
           campaignSlug: isCampaignValid ? activeCampaign?.slug : undefined,
+          ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
           ...openAiCheckoutFields(),
         }),
       })
@@ -243,19 +242,21 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
 
   const handleCheckout = () => {
     if (items.length === 0) return
-    void startCheckout().catch((error) => {
-      const message = error instanceof Error ? error.message : 'Failed to start checkout'
-      alert(message)
+    const orderLabel =
+      items.length === 1 ? items[0].title : `${items[0].title} + ${items.length - 1} more`
+    void requireVerifiedPhone({
+      orderLabel,
+      orderTotal: getTotal(),
+      onVerified: startCheckout,
     })
   }
 
-  const isPrepaidDiscount = paymentMethod === 'prepaid' && hasBogo
-  const prepaidDiscountAmount = isPrepaidDiscount ? 200 : 0
   const sellingTotal = getTotal()
-  const finalTotal = Math.max(0, sellingTotal - prepaidDiscountAmount)
+  const finalTotal = sellingTotal
 
   return (
     <>
+      {checkoutOtpModal}
       {isOpen && (
         <>
           <div className="fixed inset-0 z-[70] bg-black/50" onClick={closeCart} />
@@ -396,54 +397,6 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
                     })}
                   </div>
 
-                  {(hasBogo || hasJuneTransform) && (
-                    <div className="mt-4 space-y-2">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-gray-700">
-                        Payment Method
-                      </span>
-                      <div className="grid grid-cols-2 gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod('prepaid')}
-                          className={`rounded-xl border p-3 text-left transition-all ${
-                            paymentMethod === 'prepaid'
-                              ? 'border-black bg-white ring-2 ring-black'
-                              : 'border-gray-200 bg-white'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-gray-900">Prepaid</span>
-                            <span className="rounded bg-red-100 px-1 py-0.5 text-[9px] font-extrabold text-red-700">
-                              -{hasJuneTransform ? '₹250' : '₹200'}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-[9px] leading-tight text-gray-500">
-                            {hasJuneTransform ? 'UPI, Cards, Net Banking' : 'UPI, Card (Extra ₹200 OFF)'}
-                          </p>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod('cod')}
-                          className={`rounded-xl border p-3 text-left transition-all ${
-                            paymentMethod === 'cod'
-                              ? 'border-black bg-white ring-2 ring-black'
-                              : 'border-gray-200 bg-white'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-gray-900">COD</span>
-                            {hasJuneTransform && (
-                              <span className="rounded bg-red-100 px-1 py-0.5 text-[9px] font-extrabold text-red-700">
-                                -₹250
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-1 text-[9px] leading-tight text-gray-500">Cash on Delivery</p>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
                   <div className="mt-4 rounded-2xl border border-[#E3EBE3] bg-[#F3F6F1] px-3.5 py-3">
                     <button
                       type="button"
@@ -499,7 +452,9 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
                             type="button"
                             onClick={() => {
                               closeCart()
-                              void launchGokwikCheckout(pendingCheckout)
+                              if (pendingCheckout.checkoutUrl) {
+                                window.location.href = pendingCheckout.checkoutUrl
+                              }
                             }}
                             className="mt-2 text-xs font-semibold text-[#171717] underline underline-offset-2"
                           >
@@ -519,12 +474,6 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
                       <span>Shipping</span>
                       <span className="font-semibold text-[#1F7A45]">Free</span>
                     </div>
-                    {isPrepaidDiscount && (
-                      <div className="flex items-center justify-between font-semibold text-[#1F7A45]">
-                        <span>Prepaid discount</span>
-                        <span>-{formatInr(prepaidDiscountAmount)}</span>
-                      </div>
-                    )}
                     <div className="flex items-center justify-between pt-1 text-[#171717]">
                       <span className="text-base font-extrabold">Total</span>
                       <span className="text-lg font-extrabold text-[#1F7A45]">{formatInr(finalTotal)}</span>

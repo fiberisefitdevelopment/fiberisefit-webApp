@@ -11,13 +11,16 @@ export interface ActiveOffer {
 interface CampaignStore {
   activeCampaign: ActiveOffer | null
   isHydrated: boolean
-  activateCampaign: (campaign: {
-    slug: string
-    discountValue: number
-    expiresAt: string
-    applicableProducts: string[]
-    discountType: 'fixed' | 'percentage'
-  }) => void
+  activateCampaign: (
+    campaign: {
+      slug: string
+      discountValue: number
+      expiresAt: string
+      applicableProducts: string[]
+      discountType: 'fixed' | 'percentage'
+    },
+    options?: { persist?: boolean }
+  ) => void
   clearCampaign: () => void
   hydrateCampaign: () => void
   checkCampaignExpiry: () => boolean // Returns true if expired and cleared
@@ -58,9 +61,11 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
   activeCampaign: null,
   isHydrated: false,
 
-  activateCampaign: (campaign) => {
+  activateCampaign: (campaign, options) => {
     // 1. Save to state
     set({ activeCampaign: campaign })
+
+    if (options?.persist === false) return
 
     // 2. Save to localStorage
     try {

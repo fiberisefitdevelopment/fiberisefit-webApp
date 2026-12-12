@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { ShoppingCart, Star, ShieldCheck, Truck, Award, Minus, Plus } from 'lucide-react'
 import SlidingImageGallery from '@/components/SlidingImageGallery'
 import AssortedFlavourChips from '@/components/AssortedFlavourChips'
@@ -21,6 +22,7 @@ import {
   isLinkDiscountProduct,
 } from '@/lib/hidden-products'
 import { getProductRatingBySlug } from '@/lib/product-ratings'
+import { isJuneTransformCampaignPath, shouldAutoApplyCampaign } from '@/lib/campaign-scope'
 import { getPackPdp, themedPackContentSlug } from '@/lib/pack-pdp-content'
 import { STARTER_PACK_HERO_IMAGE, isStarterPackHandle, withStarterPackHero } from '@/lib/starter-pack-hero'
 import { STARTER_COMBO_MIN_QTY } from '@/lib/starter-combo'
@@ -32,7 +34,7 @@ import {
 } from '@/lib/transformation-pack-variants'
 import { trackAddToCart, trackInitiateCheckout, trackViewContent } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
-import { launchGokwikCheckout } from '@/lib/gokwik'
+import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
 
 const NAVY = '#122232'
 const GOLD = '#C4A574'
@@ -77,8 +79,11 @@ export default function TransformationProductPage({
 }: Props) {
   const contentSlug = themedPackContentSlug(slug) ?? slug
   const C = getPackPdp(contentSlug)
-  const { addItem, paymentMethod } = useCartStore()
+  const pathname = usePathname()
+  const onJuneCampaignPage = isJuneTransformPage || isJuneTransformCampaignPath(pathname)
+  const { addItem } = useCartStore()
   const { activeCampaign, activateCampaign } = useCampaignStore()
+  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
   const [product, setProduct] = useState<Product | null>(() =>
     initialProduct ? withTransformationPackAssortedVariant(initialProduct, slug) : null
   )
@@ -206,15 +211,18 @@ export default function TransformationProductPage({
   }, [product?.id, product?.productId, product?.title, selectedVariant?.id, selectedVariant?.gid, currentPrice])
 
   useEffect(() => {
-    if (!isJuneTransformPage) return
-    activateCampaign({
-      slug: 'june-transform',
-      discountType: 'fixed',
-      discountValue: 250,
-      expiresAt: '2026-12-31T23:59:59Z',
-      applicableProducts: ['transformation-pack'],
-    })
-  }, [isJuneTransformPage, activateCampaign])
+    if (!onJuneCampaignPage) return
+    activateCampaign(
+      {
+        slug: 'june-transform',
+        discountType: 'fixed',
+        discountValue: 250,
+        expiresAt: '2026-12-31T23:59:59Z',
+        applicableProducts: ['transformation-pack'],
+      },
+      { persist: false }
+    )
+  }, [onJuneCampaignPage, activateCampaign])
 
   const handleAddToCart = () => {
     if (!product || !selectedVariant) return
@@ -241,63 +249,68 @@ export default function TransformationProductPage({
 
   const handleBuyNow = () => {
     if (!product || !selectedVariant || isCheckingOut || !isAvailable) return
-    const campaignApplies =
-      !!activeCampaign &&
-      activeCampaign.applicableProducts.includes(slug) &&
-      Date.now() < new Date(activeCampaign.expiresAt).getTime()
+    const campaignApplies = shouldAutoApplyCampaign(activeCampaign, {
+      productHandle: slug,
+      onCampaignPage: onJuneCampaignPage,
+    })
     const variant = selectedVariant
     const currentProduct = product
     const currentQuantity = quantity
     const discountCode = campaignApplies
       ? undefined
       : pricingOverride?.discountCode ||
-        (slug === 'starter-pack' && currentQuantity >= STARTER_COMBO_MIN_QTY ? 'FITCOMBO' : undefined) ||
-        (paymentMethod === 'prepaid' && slug === 'bogo' ? 'PREPAID200' : undefined)
+        (slug === 'starter-pack' && currentQuantity >= STARTER_COMBO_MIN_QTY ? 'FITCOMBO' : undefined)
 
-    void (async () => {
-      setIsCheckingOut(true)
-      try {
-        const response = await fetch('/api/checkout/create', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            items: [
+    void requireVerifiedPhone({
+      orderLabel: currentProduct.title,
+      orderTotal: currentPrice * currentQuantity,
+      onVerified: async (token, phoneDigits) => {
+        setIsCheckingOut(true)
+        try {
+          const response = await fetch('/api/checkout/create', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({
+              items: [
+                {
+                  id: getShopifyVariantId(variant.gid || variant.id),
+                  quantity: currentQuantity,
+                  flavor: variant.name,
+                },
+              ],
+              ...(campaignApplies && activeCampaign
+                ? { campaignSlug: activeCampaign.slug, fromCampaignPage: true }
+                : {}),
+              ...(discountCode ? { discountCode } : {}),
+              ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
+              ...openAiCheckoutFields(),
+            }),
+          })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok || !data.checkoutUrl) {
+            throw new Error(data.error || 'Failed to start checkout')
+          }
+          trackInitiateCheckout(
+            [
               {
-                id: getShopifyVariantId(variant.gid || variant.id),
+                contentName: currentProduct.title,
+                contentIds: [currentProduct.productId, currentProduct.id, variant.gid, variant.id],
+                value: currentPrice * currentQuantity,
                 quantity: currentQuantity,
-                flavor: variant.name,
               },
             ],
-            ...(campaignApplies && activeCampaign ? { campaignSlug: activeCampaign.slug } : {}),
-            ...(discountCode ? { discountCode } : {}),
-            ...openAiCheckoutFields(),
-          }),
-        })
-        const data = await response.json().catch(() => ({}))
-        if (!response.ok || (!data.checkoutUrl && !data.cartId)) {
-          throw new Error(data.error || 'Failed to start checkout')
+            currentPrice * currentQuantity
+          )
+          window.location.href = data.checkoutUrl
+        } catch (err) {
+          setIsCheckingOut(false)
+          throw err
         }
-        trackInitiateCheckout(
-          [
-            {
-              contentName: currentProduct.title,
-              contentIds: [currentProduct.productId, currentProduct.id, variant.gid, variant.id],
-              value: currentPrice * currentQuantity,
-              quantity: currentQuantity,
-            },
-          ],
-          currentPrice * currentQuantity
-        )
-        await launchGokwikCheckout({
-          cartId: data.cartId,
-          checkoutUrl: data.checkoutUrl,
-        })
-      } catch (err) {
-        alert(err instanceof Error ? err.message : 'Failed to start checkout')
-      } finally {
-        setIsCheckingOut(false)
-      }
-    })()
+      },
+    })
   }
 
   useEffect(() => {
@@ -711,6 +724,7 @@ export default function TransformationProductPage({
           </div>
         </div>
       ) : null}
+      {checkoutOtpModal}
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { isPageScopedCampaign } from '@/lib/campaign-scope'
 import { useCampaignStore } from '@/store/campaignStore'
 
 export interface CartItem {
@@ -78,7 +79,12 @@ export const useCartStore = create<CartStore>((set, get) => ({
       let price = item.price
 
       // Apply dynamic discount calculation
-      if (isCampaignValid && item.handle && campaign.applicableProducts.includes(item.handle)) {
+      if (
+        isCampaignValid &&
+        !isPageScopedCampaign(campaign.slug) &&
+        item.handle &&
+        campaign.applicableProducts.includes(item.handle)
+      ) {
         if (campaign.discountType === 'fixed') {
           price = Math.max(0, item.price - campaign.discountValue)
         } else if (campaign.discountType === 'percentage') {

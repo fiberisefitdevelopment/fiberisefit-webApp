@@ -8,7 +8,9 @@ import Footer from '@/components/Footer'
 import IsolatedPurchaseHeader from '@/components/IsolatedPurchaseHeader'
 import AuthIdleWarmup from '@/components/auth/AuthIdleWarmup'
 import { isIsolatedPurchasePath } from '@/lib/isolated-purchase-routes'
+import { isJuneTransformCampaignPath } from '@/lib/campaign-scope'
 import { trackMetaEvent } from '@/lib/meta-pixel'
+import { useCampaignStore } from '@/store/campaignStore'
 
 const CartDrawer = dynamic(() => import('@/components/CartDrawer'), { ssr: false })
 const ComboAppliedCelebration = dynamic(
@@ -30,6 +32,14 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
       return
     }
     trackMetaEvent('PageView')
+  }, [pathname])
+
+  useEffect(() => {
+    if (isJuneTransformCampaignPath(pathname)) return
+    const campaign = useCampaignStore.getState().activeCampaign
+    if (campaign?.slug === 'june-transform') {
+      useCampaignStore.getState().clearCampaign()
+    }
   }, [pathname])
 
   useEffect(() => {

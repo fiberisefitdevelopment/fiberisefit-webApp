@@ -6,8 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCartStore } from '@/store/cartStore'
 import { useCampaignStore, clearActiveCampaign } from '@/store/campaignStore'
-// WhatsApp OTP before Buy Now is off — GoKwik checkout handles login.
-// import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
+import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
 import { ChevronRight, ChevronLeft, Plus, Minus, Star, Clock } from 'lucide-react'
 import ImageTextSection from '@/components/sections/ImageTextSection'
 import MetabolismSection from '@/components/sections/science/MetabolismSection'
@@ -35,12 +34,12 @@ import {
 } from '@/lib/hidden-products'
 import { trackAddToCart, trackInitiateCheckout, trackViewContent } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
-import { launchGokwikCheckout } from '@/lib/gokwik'
 import AssortedFlavourChips from '@/components/AssortedFlavourChips'
 import { STARTER_COMBO_MIN_QTY } from '@/lib/starter-combo'
 import { useComboCelebrationTrigger } from '@/hooks/useComboCelebrationTrigger'
 import TransformationProductPage from '@/components/pages/TransformationProductPage'
 import { isThemedPackSlug } from '@/lib/pack-pdp-content'
+import { shouldAutoApplyCampaign } from '@/lib/campaign-scope'
 
 interface ProductVariant {
   id: string
@@ -315,25 +314,21 @@ function ProductPageLegacy({
   }, [slug, isJuneTransformPage, firstOpenedTime])
 
   const heroRef = useRef<HTMLDivElement>(null)
-  const { addItem, paymentMethod } = useCartStore()
-  // const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
-  const setPaymentMethod = useCartStore((state) => state.setPaymentMethod) || useCartStore.getState().setPaymentMethod
-
-  // Diagnostic log to verify store contents at runtime and trigger a rebuild
-  useEffect(() => {
-    console.log('🛒 useCartStore keys on client:', Object.keys(useCartStore.getState()))
-    console.log('🛒 setPaymentMethod function exists:', typeof setPaymentMethod === 'function')
-  }, [setPaymentMethod])
+  const { addItem } = useCartStore()
+  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
 
   useEffect(() => {
     if (isJuneTransformPage) {
-      activateCampaign({
-        slug: 'june-transform',
-        discountType: 'fixed',
-        discountValue: 250,
-        expiresAt: '2026-12-31T23:59:59Z',
-        applicableProducts: ['transformation-pack'],
-      })
+      activateCampaign(
+        {
+          slug: 'june-transform',
+          discountType: 'fixed',
+          discountValue: 250,
+          expiresAt: '2026-12-31T23:59:59Z',
+          applicableProducts: ['transformation-pack'],
+        },
+        { persist: false }
+      )
     }
   }, [isJuneTransformPage, activateCampaign])
 
@@ -506,10 +501,10 @@ function ProductPageLegacy({
 
     const pricing = getProductPricingOverride(slug)
     const campaignApplies =
-      !!activeCampaign &&
-      activeCampaign.applicableProducts.includes(slug) &&
-      Date.now() < new Date(activeCampaign.expiresAt).getTime() &&
-      !(slug === 'transformation-pack' && isLinkExpired)
+      shouldAutoApplyCampaign(activeCampaign, {
+        productHandle: slug,
+        onCampaignPage: isJuneTransformPage,
+      }) && !(slug === 'transformation-pack' && isLinkExpired)
     const itemPrice = pricing ? pricing.salePrice : selectedVariant.price || product.price
     const variant = selectedVariant
     const currentProduct = product
@@ -517,56 +512,59 @@ function ProductPageLegacy({
     const discountCode = campaignApplies
       ? undefined
       : pricing?.discountCode ||
-        (slug === 'starter-pack' && currentQuantity >= 2 ? 'FITCOMBO' : undefined) ||
-        (paymentMethod === 'prepaid' && slug === 'bogo' ? 'PREPAID200' : undefined)
+        (slug === 'starter-pack' && currentQuantity >= 2 ? 'FITCOMBO' : undefined)
 
-    // WhatsApp login skipped — GoKwik checkout collects the phone.
-    void (async () => {
-      setIsCheckingOut(true)
-      try {
-        const response = await fetch('/api/checkout/create', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            items: [
+    void requireVerifiedPhone({
+      orderLabel: currentProduct.title,
+      orderTotal: itemPrice * currentQuantity,
+      onVerified: async (token, phoneDigits) => {
+        setIsCheckingOut(true)
+        try {
+          const response = await fetch('/api/checkout/create', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({
+              items: [
+                {
+                  id: getShopifyVariantId(variant.gid || variant.id),
+                  quantity: currentQuantity,
+                  flavor: variant.name,
+                },
+              ],
+              ...(campaignApplies && activeCampaign
+                ? { campaignSlug: activeCampaign.slug, fromCampaignPage: isJuneTransformPage }
+                : {}),
+              ...(discountCode ? { discountCode } : {}),
+              ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
+              ...openAiCheckoutFields(),
+            }),
+          })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok || !data.checkoutUrl) {
+            throw new Error(data.error || 'Failed to start checkout')
+          }
+
+          trackInitiateCheckout(
+            [
               {
-                id: getShopifyVariantId(variant.gid || variant.id),
+                contentName: currentProduct.title,
+                contentIds: [currentProduct.productId, currentProduct.id, variant.gid, variant.id],
+                value: itemPrice * currentQuantity,
                 quantity: currentQuantity,
-                flavor: variant.name,
               },
             ],
-            ...(campaignApplies && activeCampaign ? { campaignSlug: activeCampaign.slug } : {}),
-            ...(discountCode ? { discountCode } : {}),
-            ...openAiCheckoutFields(),
-          }),
-        })
-        const data = await response.json().catch(() => ({}))
-        if (!response.ok || (!data.checkoutUrl && !data.cartId)) {
-          throw new Error(data.error || 'Failed to start checkout')
+            itemPrice * currentQuantity
+          )
+          window.location.href = data.checkoutUrl
+        } catch (error) {
+          setIsCheckingOut(false)
+          throw error
         }
-
-        trackInitiateCheckout(
-          [
-            {
-              contentName: currentProduct.title,
-              contentIds: [currentProduct.productId, currentProduct.id, variant.gid, variant.id],
-              value: itemPrice * currentQuantity,
-              quantity: currentQuantity,
-            },
-          ],
-          itemPrice * currentQuantity
-        )
-        await launchGokwikCheckout({
-          cartId: data.cartId,
-          checkoutUrl: data.checkoutUrl,
-        })
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Failed to start checkout'
-        alert(message)
-      } finally {
-        setIsCheckingOut(false)
-      }
-    })()
+      },
+    })
   }
 
   const toggleAccordion = (id: string) => {
@@ -655,15 +653,12 @@ function ProductPageLegacy({
   const displayPrice = selectedVariant?.price ?? product.price
   const pricingOverride = getProductPricingOverride(slug)
   const isPdProductPage = getPdProductConfig(slug) !== null
-  const isBogoPrepaid = mounted && paymentMethod === 'prepaid' && slug === 'bogo'
   const isJuneTransformOffer = isJuneTransformPage
   const currentPrice = pricingOverride
     ? pricingOverride.salePrice
     : isJuneTransformOffer
       ? displayPrice - 250
-      : isBogoPrepaid
-        ? displayPrice - 200
-        : displayPrice
+      : displayPrice
   const displayCompareAt = pricingOverride
     ? pricingOverride.regularPrice
     : selectedVariant?.compareAtPrice ?? product.comparePrice ?? null
@@ -767,10 +762,9 @@ function ProductPageLegacy({
                         <p className="text-base text-gray-500 mt-0.5">Servings : {getServings(variant.name)}</p>
                         <div className="mt-1">
                           {(() => {
-                            const isBogoPrepaid = mounted && paymentMethod === 'prepaid' && slug === 'bogo'
                             const displayVariantPrice = isJuneTransformPage
                               ? variant.price - 250
-                              : (isBogoPrepaid ? variant.price - 200 : variant.price)
+                              : variant.price
                             const discountPct = variant.compareAtPrice != null && variant.compareAtPrice > displayVariantPrice
                               ? Math.round((1 - displayVariantPrice / variant.compareAtPrice) * 100)
                               : 0
@@ -1040,12 +1034,6 @@ function ProductPageLegacy({
                             Exclusive offer price — ₹{pricingOverride?.salePrice}
                           </div>
                         )}
-                        {isBogoPrepaid && (
-                          <div className="text-[11px] text-[#187254] font-bold mt-1.5 flex items-center gap-1.5 animate-fade-in">
-                            <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#187254] animate-pulse" />
-                            Prepaid ₹200 discount applied
-                          </div>
-                        )}
                         {isJuneTransformOffer && (
                           <div className="text-[11px] text-[#187254] font-bold mt-1.5 flex items-center gap-1.5 animate-fade-in">
                             <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#187254] animate-pulse" />
@@ -1084,64 +1072,6 @@ function ProductPageLegacy({
                   <span className="text-xs text-gray-600 font-medium">We accept:</span>
                   <PaymentIcons iconClassName="w-9 h-6 object-contain flex-shrink-0" />
                 </div>
-
-                {/* Payment Method Selector */}
-                {(slug === 'bogo' || isJuneTransformPage) && (
-                  <div className="space-y-2 pt-3 pb-1 border-t border-gray-100">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-gray-700">
-                        Payment Method
-                      </span>
-                      {(isJuneTransformPage || !mounted || paymentMethod === 'prepaid') && (
-                        <span className="text-[10px] bg-[#E8F5E9] text-[#187254] font-bold px-2.5 py-0.5 rounded-full border border-[#A5D6A7]/30 animate-pulse">
-                          Extra {isJuneTransformPage ? '₹250' : '₹200'} OFF
-                        </span>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('prepaid')}
-                        className={`p-3.5 rounded-xl border text-left transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] ${
-                          (!mounted || paymentMethod === 'prepaid')
-                            ? 'border-black bg-white ring-2 ring-black shadow-md font-semibold'
-                            : 'border-gray-200 bg-gray-50/40 hover:bg-gray-50 hover:border-gray-300'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-gray-900">Prepaid</span>
-                          <span className="text-[9px] bg-red-100 text-red-700 font-extrabold px-1.5 py-0.5 rounded">
-                            -{isJuneTransformPage ? '₹250' : '₹200'}
-                          </span>
-                        </div>
-                        <p className="text-[9px] text-gray-500 mt-1 leading-tight">
-                          UPI, Cards, Net Banking
-                        </p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('cod')}
-                        className={`p-3.5 rounded-xl border text-left transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] ${
-                          (mounted && paymentMethod === 'cod')
-                            ? 'border-black bg-white ring-2 ring-black shadow-md font-semibold'
-                            : 'border-gray-200 bg-gray-50/40 hover:bg-gray-50 hover:border-gray-300'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-gray-900">COD</span>
-                          {isJuneTransformPage && (
-                            <span className="text-[9px] bg-red-100 text-red-700 font-extrabold px-1.5 py-0.5 rounded">
-                              -₹250
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[9px] text-gray-500 mt-1 leading-tight">
-                          Cash on Delivery
-                        </p>
-                      </button>
-                    </div>
-                  </div>
-                )}
 
                 {/* Description Area (Short descriptions/Subtitles) */}
                 <div className="space-y-2 pt-2">
@@ -1498,7 +1428,7 @@ function ProductPageLegacy({
           )}
         </div>
       </div>
-      {/* {checkoutOtpModal} */}
+      {checkoutOtpModal}
     </div>
   )
 }

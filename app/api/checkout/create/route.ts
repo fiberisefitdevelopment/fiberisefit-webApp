@@ -3,6 +3,7 @@ import { adminAuth, adminDb, isAdminInitialized, getInitError } from '@/lib/fire
 import { shopifyFetch } from '@/lib/shopify/client'
 import { CART_CREATE_MUTATION, CART_UPDATE_MUTATION, CART_BUYER_IDENTITY_UPDATE_MUTATION, CART_DISCOUNT_CODES_UPDATE_MUTATION } from '@/lib/shopify/queries'
 import { getCampaignBySlug, logCampaignEvent } from '@/lib/campaigns'
+import { isPageScopedCampaign, isPageScopedDiscountCode } from '@/lib/campaign-scope'
 import { fitComboCodeFor } from '@/lib/starter-combo'
 import { addressFromLatestOrder, emptyAddress, readAddress } from '@/lib/customer-address'
 export const dynamic = 'force-dynamic'
@@ -89,10 +90,11 @@ export async function POST(request: NextRequest) {
 
     // Get cart items and optional discount code from request body
     const body = await request.json()
-    const { items, discountCode, campaignSlug, phone: submittedPhone, openaiOppref, openaiObref }: {
+    const { items, discountCode, campaignSlug, fromCampaignPage, phone: submittedPhone, openaiOppref, openaiObref }: {
       items: CartItem[]
       discountCode?: string
       campaignSlug?: string
+      fromCampaignPage?: boolean
       phone?: string
       openaiOppref?: string
       openaiObref?: string
@@ -117,13 +119,19 @@ export async function POST(request: NextRequest) {
       finalDiscountCode = fitComboCodeFor(items)
     }
 
+    const allowedCampaignSlug =
+      isPageScopedCampaign(campaignSlug) && fromCampaignPage !== true ? undefined : campaignSlug
+    if (isPageScopedDiscountCode(finalDiscountCode) && fromCampaignPage !== true) {
+      finalDiscountCode = fitComboCodeFor(items)
+    }
+
     // 10. Checkout Validation: Before order placement: revalidate campaign expiry, ensure discount still active
-    if (campaignSlug) {
-      const campaign = await getCampaignBySlug(campaignSlug)
+    if (allowedCampaignSlug) {
+      const campaign = await getCampaignBySlug(allowedCampaignSlug)
       const now = new Date().getTime()
       
       if (campaign && campaign.isActive && now < new Date(campaign.expiresAt).getTime()) {
-        console.log(`✅ [Checkout API] Validated active campaign: ${campaignSlug}`)
+        console.log(`✅ [Checkout API] Validated active campaign: ${allowedCampaignSlug}`)
         // Set final discount code to the campaign's mapped Shopify discount code
         finalDiscountCode = campaign.shopifyDiscountCode || campaign.slug
         
@@ -134,7 +142,7 @@ export async function POST(request: NextRequest) {
           console.error('Error logging checkout campaign event:', err)
         }
       } else {
-        console.warn(`❌ [Checkout API] Campaign is expired or inactive: ${campaignSlug}`)
+        console.warn(`❌ [Checkout API] Campaign is expired or inactive: ${allowedCampaignSlug}`)
         return NextResponse.json(
           { error: 'This campaign offer has expired. Please clear your cart and proceed without the discount.' },
           { status: 400 }
@@ -194,8 +202,8 @@ export async function POST(request: NextRequest) {
     if (phone) {
       attributes.push({ key: 'user_phone', value: phone })
     }
-    if (campaignSlug) {
-      attributes.push({ key: 'campaign_slug', value: campaignSlug })
+    if (allowedCampaignSlug) {
+      attributes.push({ key: 'campaign_slug', value: allowedCampaignSlug })
     }
     const opprefAttr = cartAttribute('openai_oppref', openaiOppref)
     const obrefAttr = cartAttribute('openai_obref', openaiObref)
