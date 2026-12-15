@@ -371,7 +371,7 @@ export default function CheckoutOtpModal({
                 disabled={!ready}
                 className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-[#22C55E] px-4 py-3 text-left text-white shadow-sm transition-colors hover:bg-[#16A34A] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#4ADE80]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white">
                   <WhatsAppIcon className="h-[22px] w-[22px]" size={22} />
                 </span>
                 <span className="min-w-0 flex-1">

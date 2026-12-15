@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCartStore } from '@/store/cartStore'
 import { useCampaignStore, clearActiveCampaign } from '@/store/campaignStore'
-import { launchGokwikCheckout } from '@/lib/gokwik'
+import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
 import { ChevronRight, ChevronLeft, Plus, Minus, Star, Clock } from 'lucide-react'
 import ImageTextSection from '@/components/sections/ImageTextSection'
 import MetabolismSection from '@/components/sections/science/MetabolismSection'
@@ -322,6 +322,7 @@ function ProductPageLegacy({
 
   const heroRef = useRef<HTMLDivElement>(null)
   const { addItem } = useCartStore()
+  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
 
   useEffect(() => {
     if (isJuneTransformPage) {
@@ -520,54 +521,57 @@ function ProductPageLegacy({
       : pricing?.discountCode ||
         (slug === 'starter-pack' && currentQuantity >= 2 ? 'FITCOMBO' : undefined)
 
-    void (async () => {
-      setIsCheckingOut(true)
-      try {
-        const response = await fetch('/api/checkout/create', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            items: [
+    void requireVerifiedPhone({
+      orderLabel: currentProduct.title,
+      orderTotal: itemPrice * currentQuantity,
+      onVerified: async (token, phoneDigits) => {
+        setIsCheckingOut(true)
+        try {
+          const response = await fetch('/api/checkout/create', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({
+              items: [
+                {
+                  id: getShopifyVariantId(variant.gid || variant.id),
+                  quantity: currentQuantity,
+                  flavor: variant.name,
+                },
+              ],
+              ...(campaignApplies && activeCampaign
+                ? { campaignSlug: activeCampaign.slug, fromCampaignPage: isJuneTransformPage }
+                : {}),
+              ...(discountCode ? { discountCode } : {}),
+              ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
+              ...openAiCheckoutFields(),
+            }),
+          })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok || !data.checkoutUrl) {
+            throw new Error(data.error || 'Failed to start checkout')
+          }
+
+          trackInitiateCheckout(
+            [
               {
-                id: getShopifyVariantId(variant.gid || variant.id),
+                contentName: currentProduct.title,
+                contentIds: [currentProduct.productId, currentProduct.id, variant.gid, variant.id],
+                value: itemPrice * currentQuantity,
                 quantity: currentQuantity,
-                flavor: variant.name,
               },
             ],
-            ...(campaignApplies && activeCampaign
-              ? { campaignSlug: activeCampaign.slug, fromCampaignPage: isJuneTransformPage }
-              : {}),
-            ...(discountCode ? { discountCode } : {}),
-            ...openAiCheckoutFields(),
-          }),
-        })
-        const data = await response.json().catch(() => ({}))
-        if (!response.ok || (!data.checkoutUrl && !data.cartId)) {
-          throw new Error(data.error || 'Failed to start checkout')
+            itemPrice * currentQuantity
+          )
+          window.location.href = data.checkoutUrl
+        } catch (error) {
+          setIsCheckingOut(false)
+          throw error
         }
-
-        trackInitiateCheckout(
-          [
-            {
-              contentName: currentProduct.title,
-              contentIds: [currentProduct.productId, currentProduct.id, variant.gid, variant.id],
-              value: itemPrice * currentQuantity,
-              quantity: currentQuantity,
-            },
-          ],
-          itemPrice * currentQuantity
-        )
-        await launchGokwikCheckout({
-          cartId: data.cartId,
-          checkoutUrl: data.checkoutUrl,
-        })
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Failed to start checkout'
-        alert(message)
-      } finally {
-        setIsCheckingOut(false)
-      }
-    })()
+      },
+    })
   }
 
   const toggleAccordion = (id: string) => {
@@ -1429,6 +1433,7 @@ function ProductPageLegacy({
           )}
         </div>
       </div>
+      {checkoutOtpModal}
     </div>
   )
 }

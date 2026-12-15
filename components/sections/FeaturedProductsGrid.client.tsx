@@ -11,7 +11,7 @@ import { useCampaignStore } from '@/store/campaignStore'
 import { shouldAutoApplyCampaign } from '@/lib/campaign-scope'
 import { trackInitiateCheckout } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
-import { launchGokwikCheckout } from '@/lib/gokwik'
+import { useCheckoutOtp } from '@/hooks/useCheckoutOtp'
 import type { StorefrontProduct } from '@/lib/shopify/fetch-products'
 
 interface CardConfig {
@@ -594,6 +594,7 @@ export default function FeaturedProductsGrid({ products }: FeaturedProductsGridP
   const highlightedSlug = useHeroPackStore((state) => state.slug)
   const highlightNonce = useHeroPackStore((state) => state.nonce)
   const [buyingId, setBuyingId] = useState<string | null>(null)
+  const { requireVerifiedPhone, checkoutOtpModal } = useCheckoutOtp()
 
   useEffect(() => {
     const resetBuyingState = () => setBuyingId(null)
@@ -608,45 +609,48 @@ export default function FeaturedProductsGrid({ products }: FeaturedProductsGridP
       onCampaignPage: false,
     })
 
-    void (async () => {
-      setBuyingId(product.id)
-      try {
-        const response = await fetch('/api/checkout/create', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            items: [{ id: product.id, quantity: 1 }],
-            ...(campaignApplies && activeCampaign ? { campaignSlug: activeCampaign.slug } : {}),
-            ...openAiCheckoutFields(),
-          }),
-        })
-        const data = await response.json().catch(() => ({}))
-        if (!response.ok || (!data.checkoutUrl && !data.cartId)) {
-          throw new Error(data.error || 'Failed to start checkout')
-        }
-
-        trackInitiateCheckout(
-          [
-            {
-              contentName: product.title,
-              contentIds: [product.id],
-              value: product.price,
-              quantity: 1,
+    void requireVerifiedPhone({
+      orderLabel: product.title,
+      orderTotal: product.price,
+      onVerified: async (token, phoneDigits) => {
+        setBuyingId(product.id)
+        try {
+          const response = await fetch('/api/checkout/create', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
-          ],
-          product.price
-        )
-        await launchGokwikCheckout({
-          cartId: data.cartId,
-          checkoutUrl: data.checkoutUrl,
-        })
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Failed to start checkout'
-        alert(message)
-      } finally {
-        setBuyingId(null)
-      }
-    })()
+            body: JSON.stringify({
+              items: [{ id: product.id, quantity: 1 }],
+              ...(campaignApplies && activeCampaign ? { campaignSlug: activeCampaign.slug } : {}),
+              ...(!token && phoneDigits ? { phone: phoneDigits } : {}),
+              ...openAiCheckoutFields(),
+            }),
+          })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok || !data.checkoutUrl) {
+            throw new Error(data.error || 'Failed to start checkout')
+          }
+
+          trackInitiateCheckout(
+            [
+              {
+                contentName: product.title,
+                contentIds: [product.id],
+                value: product.price,
+                quantity: 1,
+              },
+            ],
+            product.price
+          )
+          window.location.href = data.checkoutUrl
+        } catch (error) {
+          setBuyingId(null)
+          throw error
+        }
+      },
+    })
   }
 
   const onAddToCart = (product: StorefrontProduct, comparePrice: number) => {
@@ -691,6 +695,7 @@ export default function FeaturedProductsGrid({ products }: FeaturedProductsGridP
           />
         ))}
       </div>
+      {checkoutOtpModal}
     </>
   )
 }

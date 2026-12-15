@@ -69,66 +69,10 @@ declare global {
   }
 }
 
-function toShopifyCartGid(cartId: string) {
-  const trimmed = cartId.trim()
-  if (trimmed.startsWith('gid://shopify/Cart/')) return trimmed
-  return `gid://shopify/Cart/${trimmed}`
-}
-
-function waitForCustomCheckout(timeoutMs = 8000): Promise<boolean> {
-  if (typeof window === 'undefined') return Promise.resolve(false)
-  if (typeof window.triggerGokwikCustomCheckout === 'function') return Promise.resolve(true)
-
-  return new Promise((resolve) => {
-    const started = Date.now()
-    const timer = window.setInterval(() => {
-      if (typeof window.triggerGokwikCustomCheckout === 'function') {
-        window.clearInterval(timer)
-        resolve(true)
-        return
-      }
-      if (Date.now() - started > timeoutMs) {
-        window.clearInterval(timer)
-        resolve(false)
-      }
-    }, 100)
-  })
-}
-
 export async function launchGokwikCheckout(payload: GokwikCheckoutPayload): Promise<void> {
-  const goToShopify = () => {
-    if (payload.checkoutUrl) {
-      window.location.href = payload.checkoutUrl
-      return
-    }
-    throw new Error('Checkout is not available')
-  }
-
-  if (!payload.cartId) {
-    goToShopify()
+  if (payload.checkoutUrl) {
+    window.location.href = payload.checkoutUrl
     return
   }
-
-  const ready = await waitForCustomCheckout()
-  if (!ready) {
-    goToShopify()
-    return
-  }
-
-  window.__gokwikShopifyCheckoutUrl = payload.checkoutUrl
-  const storeId = process.env.NEXT_PUBLIC_GOKWIK_STORE_ID || '95936807187'
-  window.merchantInfo = {
-    mid: process.env.NEXT_PUBLIC_GOKWIK_MID || window.merchantInfo?.mid || '',
-    environment: process.env.NEXT_PUBLIC_GOKWIK_ENV || window.merchantInfo?.environment || 'production',
-    type: 'merchantInfo',
-    storeId: /^\d+$/.test(storeId) ? Number(storeId) : storeId,
-    shopDomain:
-      process.env.NEXT_PUBLIC_GOKWIK_SHOP_DOMAIN ||
-      process.env.NEXT_PUBLIC_SHOPIFY_SHOP_DOMAIN ||
-      'fiberisefit.myshopify.com',
-    fbPixel: process.env.NEXT_PUBLIC_META_PIXEL_ID || window.merchantInfo?.fbPixel,
-    cart: { id: toShopifyCartGid(payload.cartId) },
-  }
-  setGokwikCheckoutOpen(true)
-  window.triggerGokwikCustomCheckout?.()
+  throw new Error('Checkout is not available')
 }
