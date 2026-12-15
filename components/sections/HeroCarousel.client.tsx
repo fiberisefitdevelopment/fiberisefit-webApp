@@ -165,7 +165,7 @@ export default function HeroCarouselClient({ products }: HeroCarouselClientProps
           >
             <HeroSlideImage slide={slide} isPriority={currentIndex === 0} />
           </button>
-          {slide.hideCta || (isDesktop && 'hideCtaOnDesktop' in slide && slide.hideCtaOnDesktop) ? null : (
+          {slide.hideCta ? null : (
             <button
               type="button"
               onClick={(e) => {
@@ -178,6 +178,8 @@ export default function HeroCarouselClient({ products }: HeroCarouselClientProps
               }}
               disabled={isAdding !== null}
               className={`absolute bottom-[12%] left-1/2 z-20 -translate-x-1/2 rounded-full px-8 py-3.5 text-xs font-bold uppercase tracking-[0.2em] shadow-[0_4px_25px_rgba(0,0,0,0.2)] transition-all duration-300 active:scale-95 focus:outline-none focus:ring-2 focus:ring-offset-2 md:px-12 md:py-4 md:text-sm ${
+                'hideCtaOnDesktop' in slide && slide.hideCtaOnDesktop ? 'md:hidden' : ''
+              } ${
                 'desktopCtaClass' in slide && slide.desktopCtaClass
                   ? slide.desktopCtaClass
                   : 'md:bottom-[18%] md:left-[8%] md:right-auto md:translate-x-0'

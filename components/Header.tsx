@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type MouseEvent as ReactMouseEvent } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
@@ -106,12 +106,22 @@ export default function Header() {
     setSearchQuery('')
   }
 
+  const goToCatalog = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+    setIsMobileMenuOpen(false)
+    if (pathname !== '/') return
+    event.preventDefault()
+    window.requestAnimationFrame(() => {
+      document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })
+    })
+  }
+
   const navLinks = [
     { name: 'SCIENCE', href: '/science' },
     { name: 'CONTACT', href: '/contact-us?from=nav' },
     { name: 'LYTE', href: '/lyte' },
     { name: 'BLOGS', href: '/blogs' },
     { name: 'MEDIA', href: '/media' },
+    { name: 'SHOP NOW', href: '/#products' },
   ]
 
   const mobileProducts = [
@@ -184,19 +194,26 @@ export default function Header() {
 
             <NavigationMenu className="hidden lg:flex absolute left-1/2 -translate-x-1/2 z-10">
               <NavigationMenuList className="flex items-center gap-0">
-                {navLinks.map((link) => (
+                {navLinks.map((link) => {
+                  const isShopNow = link.href === '/#products'
+                  return (
                   <NavigationMenuItem key={link.name}>
                     <NavigationMenuLink
                       asChild
                       className={cn(
                         navigationMenuTriggerStyle(),
-                        'h-auto bg-transparent px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[#1a1a1a] hover:bg-transparent hover:opacity-70'
+                        isShopNow
+                          ? 'h-auto rounded-full bg-[#122232] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#E8D5A8] hover:bg-[#122232] hover:text-[#E8D5A8] hover:opacity-90 focus:bg-[#122232] focus:text-[#E8D5A8]'
+                          : 'h-auto bg-transparent px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[#1a1a1a] hover:bg-transparent hover:opacity-70'
                       )}
                     >
-                      <Link href={link.href}>{link.name}</Link>
+                      <Link href={link.href} onClick={link.href === '/#products' ? goToCatalog : undefined}>
+                        {link.name}
+                      </Link>
                     </NavigationMenuLink>
                   </NavigationMenuItem>
-                ))}
+                  )
+                })}
               </NavigationMenuList>
             </NavigationMenu>
 
@@ -300,7 +317,7 @@ export default function Header() {
             </div>
 
             <div className="flex-1 overflow-y-auto px-3 py-4">
-              {navLinks.map((link, index) => {
+              {navLinks.filter((link) => link.href !== '/#products').map((link, index) => {
                 const path = link.href.split('?')[0]
                 const active = pathname === path || pathname.startsWith(`${path}/`)
                 const showProducts = link.name === 'BLOGS'
@@ -364,10 +381,17 @@ export default function Header() {
               })}
             </div>
 
-            <div className="border-t border-[#122232]/10 p-4">
+            <div className="space-y-2 border-t border-[#122232]/10 p-4">
+              <Link
+                href="/#products"
+                className="flex h-11 items-center justify-center rounded-full bg-[#122232] text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E8D5A8] transition-opacity hover:opacity-90"
+                onClick={goToCatalog}
+              >
+                Shop Now
+              </Link>
               <Link
                 href="/special-offer"
-                className="flex h-11 items-center justify-center rounded-full bg-[#122232] text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E8D5A8] transition-opacity hover:opacity-90"
+                className="flex h-11 items-center justify-center rounded-full border border-[#122232]/15 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#122232] transition-colors hover:bg-white"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 Shop FYBER

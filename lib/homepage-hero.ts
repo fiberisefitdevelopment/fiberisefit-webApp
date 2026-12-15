@@ -56,7 +56,7 @@ export const HERO_SLIDES = [
     mobileImage:
       'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/iPhone_18_Pro_Max_-_2.png?v=1796995412',
     alt: 'FYBER Elite Pack. 120 sachets for long-term results',
-    btnClass: 'bg-[#2b5844] text-white hover:bg-[#1f4031] focus:ring-[#2b5844]',
+    btnClass: 'bg-[#162033] text-white hover:bg-[#10182a] focus:ring-[#162033]',
     btnText: 'Order now',
     hideCta: false,
     desktopCtaClass: DESKTOP_PACK_CTA,
