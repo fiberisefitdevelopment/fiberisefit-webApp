@@ -76,6 +76,60 @@ export function trackAddToCart(item: PixelProduct) {
   trackOpenAiFromProduct('items_added', item)
 }
 
+type GokwikOrderProduct = {
+  product_id?: string | number
+  product_variant_id?: string | number
+  product_name?: string
+  product_quantity?: number
+  product_price?: number
+}
+
+type GokwikOrderData = {
+  order_id?: string
+  order_number?: string
+  total_amount?: number
+  currency?: string
+  product_details?: GokwikOrderProduct[]
+}
+
+const trackedPurchaseIds = new Set<string>()
+
+export function trackPurchaseFromGokwik(data: GokwikOrderData | Record<string, unknown> | null | undefined) {
+  if (!data) return
+  const order = data as GokwikOrderData
+  const orderId = String(order.order_id || order.order_number || '').trim()
+  const total = Number(order.total_amount)
+  if (!orderId && !(total > 0)) return
+  if (orderId) {
+    if (trackedPurchaseIds.has(orderId)) return
+    trackedPurchaseIds.add(orderId)
+  }
+
+  const products = Array.isArray(order.product_details) ? order.product_details : []
+  const contentIds = [
+    ...new Set(
+      products
+        .map((item) => shopifyNumericId(String(item.product_variant_id || item.product_id || '')))
+        .filter(Boolean)
+    ),
+  ]
+
+  trackMetaEvent('Purchase', {
+    value: total || 0,
+    currency: order.currency || 'INR',
+    content_type: 'product',
+    content_ids: contentIds,
+    contents: products.map((item) => ({
+      id: shopifyNumericId(String(item.product_variant_id || item.product_id || '')),
+      quantity: Number(item.product_quantity) || 1,
+      item_price: Number(item.product_price) || 0,
+    })),
+    content_name: products.map((item) => item.product_name).filter(Boolean).join(', '),
+    num_items: products.reduce((sum, item) => sum + (Number(item.product_quantity) || 1), 0),
+    order_id: orderId || undefined,
+  })
+}
+
 export function trackInitiateCheckout(items: PixelProduct[], value: number) {
   const ids = uniqueNumericIds(items.flatMap((item) => item.contentIds))
   if (!ids.length) return

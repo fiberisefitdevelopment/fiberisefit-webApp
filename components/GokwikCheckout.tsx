@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import Script from 'next/script'
 import { useCartStore } from '@/store/cartStore'
 import { isGokwikOverlayVisible, setGokwikCheckoutOpen } from '@/lib/gokwik'
+import { trackPurchaseFromGokwik } from '@/lib/meta-pixel'
 
 const GOKWIK_MID = process.env.NEXT_PUBLIC_GOKWIK_MID || ''
 const GOKWIK_ENV = process.env.NEXT_PUBLIC_GOKWIK_ENV || 'production'
@@ -13,6 +14,22 @@ const FB_PIXEL = process.env.NEXT_PUBLIC_META_PIXEL_ID || '907008275541276'
 function redirectToShopify(url?: string) {
   const nextUrl = url || window.__gokwikShopifyCheckoutUrl
   if (nextUrl) window.location.href = nextUrl
+}
+
+function gokwikEventPayload(data: unknown): { event?: string; event_data?: Record<string, unknown> } | null {
+  if (!data || typeof data !== 'object') return null
+  const raw = data as {
+    type?: string
+    event?: string
+    event_data?: Record<string, unknown>
+    customData?: { event?: string; event_data?: Record<string, unknown> }
+  }
+  if (raw.type === 'gokwik_events') {
+    return raw.customData || (raw.event ? { event: raw.event, event_data: raw.event_data } : null)
+  }
+  if (raw.customData?.event) return raw.customData
+  if (raw.event) return { event: raw.event, event_data: raw.event_data }
+  return null
 }
 
 export default function GokwikCheckout() {
@@ -47,7 +64,9 @@ export default function GokwikCheckout() {
         redirectToShopify(typeof data.url === 'string' ? data.url : undefined)
         return
       }
-      if (eventName === 'Order_Placed_GK') {
+      const gokwikEvent = gokwikEventPayload(data)
+      if (eventName === 'Order_Placed_GK' || gokwikEvent?.event === 'Order_Placed_GK') {
+        trackPurchaseFromGokwik(gokwikEvent?.event_data || (data as { event_data?: Record<string, unknown> }).event_data)
         useCartStore.getState().clearCart()
         unlock()
         return
@@ -106,7 +125,14 @@ export default function GokwikCheckout() {
           if (window.gokwikSdk?.init) {
             window.gokwikSdk.init()
           }
-          window.gokwikSdk?.on?.('order-complete', () => {
+          window.gokwikSdk?.on?.('order-complete', (payload) => {
+            const gokwikEvent = gokwikEventPayload(payload)
+            trackPurchaseFromGokwik(
+              gokwikEvent?.event_data ||
+                (payload && typeof payload === 'object'
+                  ? (payload as { event_data?: Record<string, unknown> }).event_data
+                  : undefined)
+            )
             useCartStore.getState().clearCart()
             setGokwikCheckoutOpen(false)
           })
