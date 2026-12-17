@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import Script from 'next/script'
 import { useCartStore } from '@/store/cartStore'
 import { isGokwikOverlayVisible, setGokwikCheckoutOpen } from '@/lib/gokwik'
-import { trackPurchaseFromGokwik } from '@/lib/meta-pixel'
+import { trackAddPaymentInfoFromGokwik, trackPurchaseFromGokwik } from '@/lib/meta-pixel'
 
 const GOKWIK_MID = process.env.NEXT_PUBLIC_GOKWIK_MID || ''
 const GOKWIK_ENV = process.env.NEXT_PUBLIC_GOKWIK_ENV || 'production'
@@ -65,8 +65,13 @@ export default function GokwikCheckout() {
         return
       }
       const gokwikEvent = gokwikEventPayload(data)
-      if (eventName === 'Order_Placed_GK' || gokwikEvent?.event === 'Order_Placed_GK') {
-        trackPurchaseFromGokwik(gokwikEvent?.event_data || (data as { event_data?: Record<string, unknown> }).event_data)
+      const resolvedEvent = gokwikEvent?.event || eventName
+      const eventData = gokwikEvent?.event_data || (data as { event_data?: Record<string, unknown> }).event_data
+      if (resolvedEvent === 'Payment_Method_Selected_GK' || resolvedEvent === 'Payment_Step_Reached_GK') {
+        trackAddPaymentInfoFromGokwik(eventData)
+      }
+      if (resolvedEvent === 'Order_Placed_GK') {
+        trackPurchaseFromGokwik(eventData)
         useCartStore.getState().clearCart()
         unlock()
         return

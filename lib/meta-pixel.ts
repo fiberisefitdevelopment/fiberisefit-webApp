@@ -94,6 +94,32 @@ type GokwikOrderData = {
 
 const trackedPurchaseIds = new Set<string>()
 
+let paymentInfoTracked = false
+
+export function trackAddPaymentInfoFromGokwik(data: GokwikOrderData | Record<string, unknown> | null | undefined) {
+  if (!data || paymentInfoTracked) return
+  paymentInfoTracked = true
+  const order = data as GokwikOrderData & { payment_mode_selected?: string; payment_method?: string }
+  const products = Array.isArray(order.product_details) ? order.product_details : []
+  const contentIds = [
+    ...new Set(
+      products
+        .map((item) => shopifyNumericId(String(item.product_variant_id || item.product_id || '')))
+        .filter(Boolean)
+    ),
+  ]
+  trackMetaEvent('AddPaymentInfo', {
+    value: Number(order.total_amount) || 0,
+    currency: order.currency || 'INR',
+    content_type: 'product',
+    content_ids: contentIds,
+    contents: products.map((item) => ({
+      id: shopifyNumericId(String(item.product_variant_id || item.product_id || '')),
+      quantity: Number(item.product_quantity) || 1,
+    })),
+  })
+}
+
 export function trackPurchaseFromGokwik(data: GokwikOrderData | Record<string, unknown> | null | undefined) {
   if (!data) return
   const order = data as GokwikOrderData
