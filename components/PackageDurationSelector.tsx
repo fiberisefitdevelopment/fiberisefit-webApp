@@ -22,6 +22,8 @@ export interface PackageOption {
   images: string[]
   description: string
   includes?: string
+  /** Shopify flavour variants the customer can pick (first one is the default). */
+  flavours?: { name: string; variantId: string; mark: string }[]
 }
 
 interface PackageDurationSelectorProps {

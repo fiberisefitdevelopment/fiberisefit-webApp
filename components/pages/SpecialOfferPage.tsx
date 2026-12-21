@@ -90,6 +90,12 @@ export const SPECIAL_OFFER_PACKAGES: PackageOption[] = [
     handle: 'transformation-pack',
     variantId: '54312470806803',
     shopifyId: 'gid://shopify/ProductVariant/54312470806803',
+    flavours: [
+      { name: 'Assorted', variantId: '68100027515155', mark: '✨' },
+      { name: 'Watermelon', variantId: '54312470872339', mark: '🍉' },
+      { name: 'Lime & Lemon', variantId: '54312470839571', mark: '🍋' },
+      { name: 'Unflavoured', variantId: '54312470806803', mark: '💧' },
+    ],
     image: '/specialOfferCarousel/A_30Days_-02.webp',
     images: [
       '/specialOfferCarousel/notice-your-weight-changing.webp',
@@ -122,6 +128,11 @@ export const SPECIAL_OFFER_PACKAGES: PackageOption[] = [
     handle: 'ultimate-pack',
     variantId: '67585010434323',
     shopifyId: 'gid://shopify/ProductVariant/67585010434323',
+    flavours: [
+      { name: 'Watermelon', variantId: '67585010499859', mark: '🍉' },
+      { name: 'Lime & Lemon', variantId: '67585010467091', mark: '🍋' },
+      { name: 'Unflavoured', variantId: '67585010434323', mark: '💧' },
+    ],
     image: '/specialOfferCarousel/A_90Days_-01_cd556116-aa6c-4c67-9b94-25bb7f34c3d2.webp',
     images: [
       '/specialOfferCarousel/A_90Days_-01_cd556116-aa6c-4c67-9b94-25bb7f34c3d2.webp',
@@ -139,6 +150,56 @@ export const SPECIAL_OFFER_PACKAGES: PackageOption[] = [
       'The comprehensive 90-day metabolic transformation pack with 90 sachets in assorted flavours. Includes a complimentary LYTE Smart Fitness Band for continuous habit and progress tracking.',
   },
 ]
+
+/** Elite Pack: not on /special-offer by default; pages opt in with packageIds. */
+export const ELITE_OFFER_PACKAGE: PackageOption = {
+  id: 'elite',
+  name: 'Elite Pack',
+  duration: '120 Days',
+  badge: 'BEST VALUE',
+  badgeBg: 'linear-gradient(90deg, #2b5844, #1f4031)',
+  badgeTextColor: '#ffffff',
+  servings: '120 Sachets',
+  flavour: 'Assorted Flavours',
+  price: 5999,
+  comparePrice: 8999,
+  handle: 'elite-pack',
+  variantId: '54391987306771',
+  shopifyId: 'gid://shopify/ProductVariant/54391987306771',
+  flavours: [
+    { name: 'Watermelon', variantId: '54391987372307', mark: '🍉' },
+    { name: 'Lime & Lemon', variantId: '54391987339539', mark: '🍋' },
+    { name: 'Unflavoured', variantId: '54391987306771', mark: '💧' },
+  ],
+  image: 'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/120_1.png?v=1796898810',
+  images: [
+      'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/120_1.png?v=1796898810',
+      'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/WhatsApp_Image_2026-12-18_at_5.29.19_PM.jpg?v=1797595194',
+      'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/WhatsApp_Image_2026-12-18_at_5.26.01_PM-2.jpg?v=1797595065',
+      'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/WhatsApp_Image_2026-12-18_at_5.26.01_PM.jpg?v=1797595065',
+      'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/WhatsApp_Image_2026-12-18_at_5.40.06_PM.jpg?v=1797595842',
+      'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/MacBook_Pro_16__-_7-2_1.png?v=1796898737',
+      'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Frame_3.png?v=1796898488',
+      'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/MacBook_Pro_16__-_6.png?v=1796898490',
+      'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/MacBook_Pro_16__-_16.png?v=1796898490',
+      'https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Frame_4_ac52352d-af8e-4685-acb3-997975ea5de9.png?v=1796899157',
+  ],
+  description:
+    'Four months of FYBER: 120 sachets in assorted flavours, so the daily ritual never breaks. The best per-sachet value for customers ready to make FYBER part of their routine.',
+}
+
+const ALL_OFFER_PACKAGES: PackageOption[] = [...SPECIAL_OFFER_PACKAGES, ELITE_OFFER_PACKAGE]
+
+/**
+ * Pre-discounted pages show the offer price directly (no coupon to apply) and
+ * send the matching Shopify code at checkout. Both codes take the amount off
+ * each pack and can be reused, so the shown price always matches checkout:
+ *   Transformation ₹2,249 − SUPER250 = ₹1,999 · Elite ₹5,999 − ELITE1000 = ₹4,999
+ */
+const PREDISCOUNT: Partial<Record<PackageOption['id'], { code: string; amount: number }>> = {
+  transformation: { code: 'SUPER250', amount: 250 },
+  elite: { code: 'ELITE1000', amount: 1000 },
+}
 
 const PACK_STORIES: Record<
   string,
@@ -171,6 +232,15 @@ const PACK_STORIES: Record<
     ],
     highlights: ['90 sachets · 90 days', 'Free LYTE Fitband', 'Assorted flavours'],
   },
+  elite: {
+    eyebrow: 'About this pack',
+    title: '120 days, so the ritual never breaks',
+    body: [
+      'The Elite Pack is four months of FYBER: 120 sachets in assorted flavours, for customers who already feel the difference and want to keep going without a reorder gap.',
+      'Mix one sachet in water 60 minutes before a meal. Over 120 days, steadier appetite and better eating habits have time to become your normal.',
+    ],
+    highlights: ['120 sachets · 120 days', 'Best per-sachet value', 'Assorted flavours'],
+  },
 }
 
 const STARTER_COMBO_CODE = 'FITCOMBO'
@@ -182,11 +252,15 @@ const ULTIMATE_COMBO_AMOUNT = 1000
 const TRANSFORM_COMBO_CODE = 'SUPER250'
 const TRANSFORM_COMBO_QTY = 1
 const TRANSFORM_COMBO_AMOUNT = 250
+const ELITE_COMBO_CODE = 'ELITE1000' // Shopify: ₹1,000 off Elite Pack, once per customer
+const ELITE_COMBO_MIN_QTY = 1
+const ELITE_COMBO_AMOUNT = 1000
 
 function specialOfferDiscountCode(packId: string, quantity: number) {
   if (packId === 'starter' && quantity >= STARTER_COMBO_MIN_QTY) return STARTER_COMBO_CODE
   if (packId === 'ultimate' && quantity >= ULTIMATE_COMBO_MIN_QTY) return ULTIMATE_COMBO_CODE
   if (packId === 'transformation' && quantity === TRANSFORM_COMBO_QTY) return TRANSFORM_COMBO_CODE
+  if (packId === 'elite' && quantity >= ELITE_COMBO_MIN_QTY) return ELITE_COMBO_CODE
   return undefined
 }
 
@@ -278,20 +352,45 @@ export default function SpecialOfferPage({
   initialImages = {},
   initialDescriptions = {},
   lockedPackageId,
+  packageIds,
+  prediscounted = false,
 }: {
   initialImages?: Record<string, string[]>
   initialDescriptions?: Record<string, string>
   lockedPackageId?: PackageOption['id']
+  /** Show these packs, in this order (e.g. ['transformation', 'elite']). */
+  packageIds?: PackageOption['id'][]
+  /** Show the offer price directly (no coupon chip); the code is applied at checkout. */
+  prediscounted?: boolean
 }) {
-  const offerPackages = lockedPackageId
-    ? SPECIAL_OFFER_PACKAGES.filter((pkg) => pkg.id === lockedPackageId)
-    : SPECIAL_OFFER_PACKAGES
+  const basePackages = lockedPackageId
+    ? ALL_OFFER_PACKAGES.filter((pkg) => pkg.id === lockedPackageId)
+    : packageIds
+      ? packageIds
+          .map((id) => ALL_OFFER_PACKAGES.find((pkg) => pkg.id === id))
+          .filter((pkg): pkg is PackageOption => Boolean(pkg))
+      : SPECIAL_OFFER_PACKAGES
+  const offerPackages = prediscounted
+    ? basePackages.map((pkg) => {
+        const deal = PREDISCOUNT[pkg.id]
+        return deal ? { ...pkg, price: pkg.price - deal.amount } : pkg
+      })
+    : basePackages
   const defaultPackage =
     offerPackages[0] ?? SPECIAL_OFFER_PACKAGES[0]
   const [selectedPackage, setSelectedPackage] = useState<PackageOption>(defaultPackage)
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [imageError, setImageError] = useState<Record<string, boolean>>({})
   const [quantity, setQuantity] = useState(1)
+  // Chosen flavour per pack (packs without flavours use their single variant).
+  const [flavourByPack, setFlavourByPack] = useState<Record<string, string>>({})
+  const selectedFlavour =
+    selectedPackage.flavours?.find((f) => f.name === flavourByPack[selectedPackage.id]) ??
+    selectedPackage.flavours?.[0] ??
+    null
+  const activeVariantId = selectedFlavour?.variantId ?? selectedPackage.variantId
+  const activeVariantGid = `gid://shopify/ProductVariant/${activeVariantId}`
+  const activeFlavourName = selectedFlavour?.name ?? 'Assorted Flavours'
   const [couponApplied, setCouponApplied] = useState(false)
   const [isCheckingOut, setIsCheckingOut] = useState(false)
   const [galleryAutoPlay, setGalleryAutoPlay] = useState(true)
@@ -309,8 +408,9 @@ export default function SpecialOfferPage({
     totalCount: 0,
   })
   const galleryTouchStartX = useRef<number | null>(null)
-  const comboOffer =
-    selectedPackage.id === 'starter'
+  const comboOffer = prediscounted
+    ? null
+    : selectedPackage.id === 'starter'
       ? {
           code: STARTER_COMBO_CODE,
           minQty: STARTER_COMBO_MIN_QTY,
@@ -326,6 +426,14 @@ export default function SpecialOfferPage({
             title: `₹${formatInr(ULTIMATE_COMBO_AMOUNT)} off with code ${ULTIMATE_COMBO_CODE} on 1 Ultimate Pack`,
             detail: `Extra ₹${formatInr(ULTIMATE_COMBO_AMOUNT)} off on 1 Ultimate Pack`,
           }
+        : selectedPackage.id === 'elite'
+          ? {
+              code: ELITE_COMBO_CODE,
+              minQty: ELITE_COMBO_MIN_QTY,
+              prompt: `₹${formatInr(ELITE_COMBO_AMOUNT)} OFF`,
+              title: `₹${formatInr(ELITE_COMBO_AMOUNT)} off with code ${ELITE_COMBO_CODE} on 1 Elite Pack`,
+              detail: `Extra ₹${formatInr(ELITE_COMBO_AMOUNT)} off on 1 Elite Pack`,
+            }
         : selectedPackage.id === 'transformation'
           ? {
               code: TRANSFORM_COMBO_CODE,
@@ -349,6 +457,8 @@ export default function SpecialOfferPage({
     ? 0
     : selectedPackage.id === 'ultimate'
       ? Math.min(ULTIMATE_COMBO_AMOUNT, lineTotal)
+      : selectedPackage.id === 'elite'
+        ? Math.min(ELITE_COMBO_AMOUNT, lineTotal)
       : selectedPackage.id === 'transformation'
         ? Math.min(TRANSFORM_COMBO_AMOUNT, lineTotal)
         : Math.round((lineTotal * STARTER_COMBO_PERCENT) / 100)
@@ -385,7 +495,7 @@ export default function SpecialOfferPage({
   // background after the first slide has started, and only hit the network if
   // the server did not send them.
   useEffect(() => {
-    const handles = SPECIAL_OFFER_PACKAGES.map((p) => p.handle)
+    const handles = ALL_OFFER_PACKAGES.map((p) => p.handle)
 
     const warm = (imageMap: Record<string, string[]>) => {
       Object.assign(galleryCache, imageMap)
@@ -465,16 +575,19 @@ export default function SpecialOfferPage({
   useEffect(() => {
     trackViewContent({
       contentName: `FYBER ${selectedPackage.name}`,
-      contentIds: [selectedPackage.shopifyId, selectedPackage.variantId],
+      contentIds: [activeVariantGid, activeVariantId],
       value: selectedPackage.price,
       quantity: 1,
     })
-  }, [selectedPackage.id, selectedPackage.name, selectedPackage.price, selectedPackage.shopifyId, selectedPackage.variantId])
+  }, [selectedPackage.id, selectedPackage.name, selectedPackage.price, activeVariantGid, activeVariantId])
 
   const handleBuyNow = () => {
     if (isCheckingOut) return
     const pack = selectedPackage
     const currentQuantity = quantity
+    const variantId = activeVariantId
+    const variantGid = activeVariantGid
+    const flavourName = activeFlavourName
     void (async () => {
       setIsCheckingOut(true)
       try {
@@ -484,14 +597,16 @@ export default function SpecialOfferPage({
           body: JSON.stringify({
             items: [
               {
-                id: pack.variantId,
+                id: variantId,
                 quantity: currentQuantity,
-                flavor: 'Assorted Flavours',
+                flavor: flavourName,
               },
             ],
-            ...(couponApplied && specialOfferDiscountCode(pack.id, currentQuantity)
-              ? { discountCode: specialOfferDiscountCode(pack.id, currentQuantity) }
-              : {}),
+            ...(prediscounted && PREDISCOUNT[pack.id]
+              ? { discountCode: PREDISCOUNT[pack.id]!.code }
+              : couponApplied && specialOfferDiscountCode(pack.id, currentQuantity)
+                ? { discountCode: specialOfferDiscountCode(pack.id, currentQuantity) }
+                : {}),
             ...openAiCheckoutFields(),
           }),
         })
@@ -504,7 +619,7 @@ export default function SpecialOfferPage({
           [
             {
               contentName: `FYBER ${pack.name}`,
-              contentIds: [pack.shopifyId, pack.variantId],
+              contentIds: [variantGid, variantId],
               value: pack.price * currentQuantity,
               quantity: currentQuantity,
             },
@@ -810,7 +925,7 @@ export default function SpecialOfferPage({
                     {selectedPackage.name} · {selectedPackage.duration}
                   </p>
                   <p className="text-sm text-gray-600">
-                    {selectedPackage.servings} · {selectedPackage.flavour}
+                    {selectedPackage.servings} · {selectedFlavour ? selectedFlavour.name : selectedPackage.flavour}
                   </p>
                   <div className="mt-2 flex items-baseline gap-2">
                     <span className="text-2xl font-black leading-none text-black">
@@ -832,7 +947,37 @@ export default function SpecialOfferPage({
                   </div>
                 </div>
               )}
-              <AssortedFlavourChips variant="offer" />
+              {selectedPackage.flavours?.length ? (
+                <div className="space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C5C5C]">
+                    Choose your flavour: <span className="text-[#171717]">{activeFlavourName}</span>
+                  </p>
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Flavour">
+                    {selectedPackage.flavours.map((flavour) => {
+                      const active = flavour.name === activeFlavourName
+                      return (
+                        <button
+                          key={flavour.name}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setFlavourByPack((prev) => ({ ...prev, [selectedPackage.id]: flavour.name }))}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-medium transition-colors ${
+                            active
+                              ? 'border-[#187254] bg-[#EAF6F0] font-semibold text-[#187254] ring-1 ring-[#187254]'
+                              : 'border-[#E4E4E4] bg-white text-[#171717] hover:border-[#187254]/50'
+                          }`}
+                        >
+                          <span aria-hidden>{flavour.mark}</span>
+                          {flavour.name}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <AssortedFlavourChips variant="offer" />
+              )}
 
               <div className="space-y-2.5">
                 <div className="flex items-center gap-5">

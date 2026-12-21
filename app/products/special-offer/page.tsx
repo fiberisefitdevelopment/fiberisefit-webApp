@@ -46,7 +46,8 @@ export default async function Page() {
       <SpecialOfferPage
         initialImages={media.images}
         initialDescriptions={media.descriptions}
-        lockedPackageId="transformation"
+        packageIds={['transformation', 'elite']}
+        prediscounted
       />
     </>
   )

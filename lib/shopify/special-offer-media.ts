@@ -1,7 +1,7 @@
 import { withStarterPackHero } from '@/lib/starter-pack-hero'
 import { shopifyFetch } from '@/lib/shopify/client'
 
-const HANDLES = ['starter-pack', 'transformation-pack', 'ultimate-pack'] as const
+const HANDLES = ['starter-pack', 'transformation-pack', 'ultimate-pack', 'elite-pack'] as const
 
 const SPECIAL_OFFER_PACKS_QUERY = `
   query SpecialOfferPacks {
@@ -14,6 +14,10 @@ const SPECIAL_OFFER_PACKS_QUERY = `
       images(first: 10) { edges { node { url } } }
     }
     ultimate: product(handle: "ultimate-pack") {
+      descriptionHtml
+      images(first: 10) { edges { node { url } } }
+    }
+    elite: product(handle: "elite-pack") {
       descriptionHtml
       images(first: 10) { edges { node { url } } }
     }
@@ -41,12 +45,14 @@ export async function getSpecialOfferMedia(): Promise<SpecialOfferMedia> {
     starter: PackNode
     transformation: PackNode
     ultimate: PackNode
+    elite: PackNode
   }>({ query: SPECIAL_OFFER_PACKS_QUERY })
 
   const packs: Array<[string, PackNode]> = [
     [HANDLES[0], data.starter],
     [HANDLES[1], data.transformation],
     [HANDLES[2], data.ultimate],
+    [HANDLES[3], data.elite],
   ]
 
   const images: Record<string, string[]> = {}
