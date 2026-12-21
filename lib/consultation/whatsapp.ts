@@ -9,6 +9,8 @@ export type ConsultMessage =
   | 'feedback'
   | 'order_thanks'
   | 'order_cod_confirm'
+  | 'diet_plan'
+  | 'next_session'
 
 const CAMPAIGNS: Record<ConsultMessage, string> = {
   invite: process.env.CONSULT_WA_INVITE_CAMPAIGN || 'consult_book_invite',
@@ -19,6 +21,8 @@ const CAMPAIGNS: Record<ConsultMessage, string> = {
   feedback: process.env.CONSULT_WA_FEEDBACK_CAMPAIGN || 'consult_feedback',
   order_thanks: process.env.CONSULT_WA_ORDER_THANKS_CAMPAIGN || 'order_thanks_prepaid',
   order_cod_confirm: process.env.CONSULT_WA_COD_CONFIRM_CAMPAIGN || 'order_cod_confirm',
+  diet_plan: process.env.CONSULT_WA_PLAN_CAMPAIGN || 'consultation_diet_plan',
+  next_session: process.env.CONSULT_WA_NEXT_SESSION_CAMPAIGN || 'consultation_next_session',
 }
 
 export interface SendResult {

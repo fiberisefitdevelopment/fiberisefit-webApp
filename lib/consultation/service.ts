@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { adminDb } from '@/lib/firebase/admin'
 import { indianMobile } from '@/lib/whatsapp-otp'
-import { codTrigger, consultMode, feedbackDelayMinutes, nutritionistNumber, reviewUrl, siteUrl, testPhones } from './config'
+import { codTrigger, consultMode, feedbackDelayMinutes, nextSessionDelayDays, nextSessionReminderDays, nutritionistNumber, reviewUrl, siteUrl, testPhones } from './config'
 import { PACKS, PackKey, consultationEligibility } from './eligibility'
 import { CalendarError, EventInput, createEvent, deleteEvent, updateEvent } from './google-calendar'
-import { bookableDates, formatDate, formatTime, freeSlots, istDate } from './slots'
+import { Availability, bookableDates, formatDate, formatTime, freeSlots, getAvailability, istDate } from './slots'
 import { makeToken, readToken } from './token'
 import { sendConsultWhatsApp } from './whatsapp'
+import { PlanData, cleanPlanData, planHasContent, planToText } from './plan-sections'
 import { OrderMessageResult, sendOrderMessage } from './order-messages'
 
 // Firestore:
@@ -43,6 +44,12 @@ export interface Booking {
   reminder1hSent: boolean
   feedbackSentAt?: number | null
   feedback?: Feedback | null
+  nutritionistNotes?: string // private to the nutritionist (written in the CRM)
+  dietPlan?: string // draft plan for the customer (written in the CRM)
+  sharedPlan?: string | null // the plan the customer sees, copied from dietPlan when sent
+  planData?: PlanData | null // structured draft (CRM form: breakfast, lunch, …)
+  sharedPlanData?: PlanData | null // structured plan the customer sees
+  planSentAt?: number | null
   createdAt: number
   updatedAt: number
 }
@@ -71,6 +78,13 @@ export interface Consultation {
   bookings: Booking[]
   /** When the next feedback WhatsApp is due (end of the latest session + delay). */
   feedbackDueAt?: number | null
+  // Next-session follow-up (multi-session packs). The CRM sets followUpFrom when
+  // a session is marked completed and sessions are left; the reminder job then
+  // sets nextSessionDueAt and sends the "book your next session" messages.
+  followUpFrom?: number | null
+  nextSessionDueAt?: number | null
+  nextSessionSentAt?: number | null
+  nextSessionReminderSentAt?: number | null
   createdAt: number
   updatedAt: number
 }
@@ -337,7 +351,7 @@ export interface SessionView {
   nutritionistNumber: string
 }
 
-function view(c: Consultation): SessionView {
+function view(c: Consultation, availability?: Availability): SessionView {
   const next = upcoming(c)
   const used = sessionsUsed(c)
   const lastBooking = c.bookings[c.bookings.length - 1]
@@ -359,7 +373,7 @@ function view(c: Consultation): SessionView {
           sessionNumber: next.sessionNumber,
         }
       : null,
-    dates: bookableDates().map((date) => ({
+    dates: bookableDates(Date.now(), availability).map((date) => ({
       date,
       label: formatDate(new Date(`${date}T12:00:00+05:30`).getTime()),
     })),
@@ -369,7 +383,7 @@ function view(c: Consultation): SessionView {
 
 export async function getSession(token: string) {
   const { c } = await loadByToken(token)
-  return view(c)
+  return view(c, await getAvailability())
 }
 
 export async function getSlots(token: string, date: string) {
@@ -435,7 +449,7 @@ function cleanIntake(input: Partial<Intake> | undefined): Intake | null {
 }
 
 /** Books a new session, or moves the upcoming one when there is one (reschedule). */
-export async function bookSlot(token: string, input: BookInput) {
+export async function bookSlot(token: string, input: BookInput, options: { admin?: boolean } = {}) {
   const { ref, c: before, orderId } = await loadByToken(token)
   const start = Number(input.start)
   if (!Number.isFinite(start)) throw new ConsultError('Pick a time slot.')
@@ -447,8 +461,9 @@ export async function bookSlot(token: string, input: BookInput) {
 
   if (!existingBefore) {
     const cleaned = cleanIntake(input.intake)
-    if (!cleaned) throw new ConsultError('Please fill in your goal, age, height, weight and diet.')
-    intake = cleaned
+    // The CRM can book for a customer without the health form; they fill it in later.
+    if (!cleaned && !options.admin) throw new ConsultError('Please fill in your goal, age, height, weight and diet.')
+    if (cleaned) intake = cleaned
     if (input.language !== 'hindi' && input.language !== 'english') throw new ConsultError('Choose Hindi or English.')
     language = input.language
     if (input.callPhone) {
@@ -517,6 +532,8 @@ export async function bookSlot(token: string, input: BookInput) {
       intake,
       status: 'booked',
       feedbackDueAt: slot.end + feedbackDelayMinutes() * 60 * 1000,
+      followUpFrom: null,
+      nextSessionDueAt: null,
       updatedAt: now,
     })
     return { booking: next, previous: existing }
@@ -569,7 +586,7 @@ export async function bookSlot(token: string, input: BookInput) {
   if (!sent.ok) console.error('[Consultation] Booking confirmation WhatsApp failed:', sent.error)
 
   const { c: latest } = await loadByToken(token)
-  return { ...view(latest), rescheduled: Boolean(previous) }
+  return { ...view(latest, await getAvailability()), rescheduled: Boolean(previous) }
 }
 
 export async function cancelBooking(token: string) {
@@ -590,7 +607,7 @@ export async function cancelBooking(token: string) {
     await deleteEvent(cancelled.calendarEventId).catch((e) => console.error('[Consultation] delete event:', e))
   }
   const { c } = await loadByToken(token)
-  return view(c)
+  return view(c, await getAvailability())
 }
 
 // ─── Reminders (run every 15 minutes) ────────────────────────────────────────
@@ -636,7 +653,7 @@ export async function runReminders(now = Date.now()) {
     if (kind === '1h') report.sent1h += 1
     else report.sent24h += 1
   }
-  return { ...report, feedback: await runFeedbackRequests(now) }
+  return { ...report, feedback: await runFeedbackRequests(now), nextSession: await runNextSessionInvites(now) }
 }
 
 // ─── Feedback after the consultation ─────────────────────────────────────────
@@ -692,6 +709,7 @@ export interface FeedbackView {
   dateLabel: string
   submitted: Feedback | null
   reviewUrl: string | null
+  nextSession: { number: number; sessionsLeft: number; bookUrl: string } | null
 }
 
 export async function getFeedbackTarget(token: string): Promise<FeedbackView> {
@@ -704,6 +722,7 @@ export async function getFeedbackTarget(token: string): Promise<FeedbackView> {
     dateLabel: `${formatDate(b.start)} at ${formatTime(b.start)}`,
     submitted: b.feedback || null,
     reviewUrl: reviewUrl(),
+    nextSession: !upcoming(c) && sessionsUsed(c) < c.sessionsAllowed ? { number: sessionsUsed(c) + 1, sessionsLeft: c.sessionsAllowed - sessionsUsed(c), bookUrl: bookingLink(c.orderId) } : null,
   }
 }
 
@@ -740,4 +759,218 @@ export async function submitFeedback(token: string, input: { rating?: unknown; h
     })
   })
   return getFeedbackTarget(token)
+}
+
+// ─── Diet plan shared after a session ────────────────────────────────────────
+// The nutritionist writes the plan in the CRM (booking.dietPlan) and presses
+// "Send plan". That copies it to booking.sharedPlan, which the customer sees
+// on /consultation/plan, and sends the WhatsApp message with the link.
+
+export function planLink(orderId: string) {
+  return `${siteUrl()}/consultation/plan?t=${makeToken(orderId)}`
+}
+
+export interface PlanView {
+  firstName: string
+  packLabel: string
+  plans: { sessionNumber: number; dateLabel: string; plan: string; data: PlanData | null; sentAt: number }[]
+}
+
+export async function getPlans(token: string): Promise<PlanView> {
+  const { c } = await loadByToken(token)
+  const plans = c.bookings
+    .filter((b) => b.status === 'completed' && b.planSentAt && (b.sharedPlan || planHasContent(b.sharedPlanData)))
+    .sort((a, b) => b.sessionNumber - a.sessionNumber)
+    .map((b) => ({
+      sessionNumber: b.sessionNumber,
+      dateLabel: formatDate(b.start),
+      plan: b.sharedPlan || '',
+      data: planHasContent(b.sharedPlanData) ? (b.sharedPlanData as PlanData) : null,
+      sentAt: b.planSentAt as number,
+    }))
+  return { firstName: firstName(c.customerName), packLabel: PACKS[c.pack].label, plans }
+}
+
+export async function sendDietPlan(orderId: string, bookingId: string) {
+  const ref = db().collection(CONSULTATIONS).doc(orderId)
+  const snap = await ref.get()
+  if (!snap.exists) throw new ConsultError('Consultation not found', 404)
+  const c = snap.data() as Consultation
+  if (c.status === 'void') throw new ConsultError('This order was cancelled', 410)
+  const b = c.bookings.find((item) => item.id === bookingId)
+  if (!b) throw new ConsultError('Session not found', 404)
+  if (b.status !== 'completed') throw new ConsultError('Mark the session completed before sending the plan', 409)
+  const data = cleanPlanData(b.planData)
+  const structured = planHasContent(data)
+  const plan = structured ? planToText(data) : (b.dietPlan || '').trim()
+  if (!plan) throw new ConsultError('Write the diet plan before sending it', 400)
+
+  const sent = await sendConsultWhatsApp({
+    kind: 'diet_plan',
+    destination: b.callPhone || c.phone,
+    userName: c.customerName,
+    params: [firstName(c.customerName), String(b.sessionNumber)],
+    urlButtonParam: makeToken(orderId),
+  })
+  if (!sent.ok) throw new ConsultError(`WhatsApp message failed: ${sent.error || 'unknown error'}`, 502)
+
+  const sentAt = Date.now()
+  await db().runTransaction(async (tx) => {
+    const fresh = (await tx.get(ref)).data() as Consultation
+    tx.update(ref, {
+      updatedAt: sentAt,
+      bookings: fresh.bookings.map((item) =>
+        item.id === bookingId
+          ? { ...item, sharedPlan: plan, sharedPlanData: structured ? data : null, planSentAt: sentAt, updatedAt: sentAt }
+          : item,
+      ),
+    })
+  })
+  return { ok: true, dryRun: !!sent.dryRun, planSentAt: sentAt, link: planLink(orderId) }
+}
+
+// ─── Next session (multi-session packs) ──────────────────────────────────────
+// After a completed session with sessions left, the customer gets
+// "consultation_next_session" nextSessionDelayDays() later, then one reminder
+// nextSessionReminderDays() after that if they still have not booked.
+
+/** Sessions left, nothing booked, and the last session that happened was completed. */
+function canBookNext(c: Consultation, now = Date.now()) {
+  if (c.status === 'void' || upcoming(c, now)) return false
+  if (sessionsUsed(c) >= c.sessionsAllowed) return false
+  return c.bookings.some((b) => b.status === 'completed')
+}
+
+async function sendNextSessionMessage(c: Consultation) {
+  const used = sessionsUsed(c)
+  const last = [...c.bookings].filter((b) => b.status === 'completed').sort((a, b) => b.end - a.end)[0]
+  return sendConsultWhatsApp({
+    kind: 'next_session',
+    destination: last?.callPhone || c.phone,
+    userName: c.customerName,
+    params: [firstName(c.customerName), String(c.sessionsAllowed - used), String(c.sessionsAllowed)],
+    urlButtonParam: makeToken(c.orderId),
+  })
+}
+
+async function runNextSessionInvites(now: number) {
+  const snap = await db().collection(CONSULTATIONS).where('followUpFrom', '>', 0).get()
+  const report = { pending: snap.size, sent: 0, reminders: 0, scheduled: 0, closed: 0, failed: 0 }
+  const day = 24 * HOUR_MS
+
+  for (const doc of snap.docs) {
+    const c = doc.data() as Consultation
+    if (!canBookNext(c, now)) {
+      await doc.ref.update({ followUpFrom: null, nextSessionDueAt: null })
+      report.closed += 1
+      continue
+    }
+    const from = c.followUpFrom as number
+    const reminderGap = nextSessionReminderDays() * day
+
+    // First pass after the session: record when the message will go, so the CRM can show it.
+    if (!c.nextSessionSentAt && !c.nextSessionDueAt) {
+      const dueAt = from + nextSessionDelayDays() * day
+      await doc.ref.update({ nextSessionDueAt: dueAt })
+      c.nextSessionDueAt = dueAt
+      report.scheduled += 1
+    }
+
+    const isReminder = !!c.nextSessionSentAt
+    if (isReminder && (!reminderGap || c.nextSessionReminderSentAt)) {
+      await doc.ref.update({ followUpFrom: null, nextSessionDueAt: null })
+      report.closed += 1
+      continue
+    }
+    if ((c.nextSessionDueAt || 0) > now) continue
+
+    const sent = await sendNextSessionMessage(c)
+    if (!sent.ok) {
+      report.failed += 1 // retried on the next run
+      continue
+    }
+    if (isReminder) {
+      await doc.ref.update({ nextSessionReminderSentAt: now, followUpFrom: null, nextSessionDueAt: null, updatedAt: now })
+      report.reminders += 1
+    } else {
+      await doc.ref.update({
+        nextSessionSentAt: now,
+        nextSessionDueAt: reminderGap ? now + reminderGap : null,
+        followUpFrom: reminderGap ? from : null,
+        updatedAt: now,
+      })
+      report.sent += 1
+    }
+  }
+  return report
+}
+
+/** "Send booking link now" from the CRM. Keeps the automatic reminder after it. */
+export async function sendNextSessionNow(orderId: string) {
+  const ref = db().collection(CONSULTATIONS).doc(orderId)
+  const snap = await ref.get()
+  if (!snap.exists) throw new ConsultError('Consultation not found', 404)
+  const c = snap.data() as Consultation
+  if (c.status === 'void') throw new ConsultError('This order was cancelled', 410)
+  if (upcoming(c)) throw new ConsultError('The customer already has a session booked', 409)
+  if (sessionsUsed(c) >= c.sessionsAllowed) throw new ConsultError('All sessions are used', 409)
+
+  const sent = await sendNextSessionMessage(c)
+  if (!sent.ok) throw new ConsultError(`WhatsApp message failed: ${sent.error || 'unknown error'}`, 502)
+  const now = Date.now()
+  const reminderGap = nextSessionReminderDays() * 24 * HOUR_MS
+  await ref.update({
+    nextSessionSentAt: now,
+    nextSessionReminderSentAt: null,
+    nextSessionDueAt: reminderGap ? now + reminderGap : null,
+    followUpFrom: reminderGap ? c.followUpFrom || now : null,
+    updatedAt: now,
+  })
+  return { ok: true, dryRun: !!sent.dryRun, sentAt: now, link: bookingLink(orderId) }
+}
+
+// ─── Admin actions from the CRM ──────────────────────────────────────────────
+
+/** Sends the booking invitation again (CRM "Resend invite"). */
+export async function resendInvite(orderId: string) {
+  const ref = db().collection(CONSULTATIONS).doc(orderId)
+  const snap = await ref.get()
+  if (!snap.exists) throw new ConsultError('Consultation not found', 404)
+  const c = snap.data() as Consultation
+  if (c.status === 'void') throw new ConsultError('This order was cancelled', 410)
+  if (sessionsUsed(c) >= c.sessionsAllowed) throw new ConsultError('All sessions are used', 409)
+
+  const sent = await sendConsultWhatsApp({
+    kind: 'invite',
+    destination: c.phone,
+    userName: c.customerName,
+    params: [firstName(c.customerName), PACKS[c.pack].label, String(c.sessionsAllowed)],
+    urlButtonParam: makeToken(orderId),
+  })
+  const now = Date.now()
+  // A failed resend keeps the earlier successful send time.
+  await ref.update(
+    sent.ok
+      ? { inviteSentAt: now, inviteError: null, updatedAt: now }
+      : { inviteError: sent.error || 'unknown error', updatedAt: now },
+  )
+  if (!sent.ok) throw new ConsultError(`WhatsApp message failed: ${sent.error || 'unknown error'}`, 502)
+  return { ok: true, dryRun: !!sent.dryRun, sentAt: now, link: bookingLink(orderId) }
+}
+
+/** Dates and free slots for booking on the customer's behalf (CRM). */
+export async function adminSlots(orderId: string, date?: string) {
+  const token = makeToken(orderId)
+  const session = await getSession(token)
+  return {
+    dates: session.dates,
+    upcoming: session.upcoming,
+    sessionsLeft: session.sessionsLeft,
+    slots: date ? await getSlots(token, date) : [],
+  }
+}
+
+/** Books (or moves the upcoming session) for the customer from the CRM. Sends the usual WhatsApp + calendar event. */
+export async function adminBook(orderId: string, input: { start: number; language?: Language }) {
+  return bookSlot(makeToken(orderId), { start: Number(input.start), language: input.language || 'english' }, { admin: true })
 }

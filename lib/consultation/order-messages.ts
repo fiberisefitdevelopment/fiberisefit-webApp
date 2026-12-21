@@ -41,6 +41,11 @@ export async function sendOrderMessage(
   firstName: string
 ): Promise<OrderMessageResult> {
   if (!adminDb) return { kind, sent: false, reason: 'database not configured' }
+  // COD confirmation is now sent by AiSensy's Ecomm+ COD flow. Set
+  // ORDER_WA_COD_CONFIRM=off so the website does not also send order_cod_confirm.
+  if (kind === 'cod' && process.env.ORDER_WA_COD_CONFIRM === 'off') {
+    return { kind, sent: false, reason: 'COD confirmation is handled by AiSensy Ecomm+ (ORDER_WA_COD_CONFIRM=off)' }
+  }
   const orderId = String(order.id)
   const ref = adminDb.collection(COLLECTION).doc(orderId)
   const sentField = kind === 'prepaid' ? 'prepaidThanksSentAt' : 'codConfirmSentAt'

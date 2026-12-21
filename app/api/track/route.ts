@@ -1,10 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isAayshConfigured, trackAayshByAwb } from '@/lib/aaysh/client'
 import { trackShipmentByAwb } from '@/lib/shiprocket/client'
 import { getClientIp, isRateLimited } from '@/lib/support/rate-limiter'
 
 export const dynamic = 'force-dynamic'
 
 const AWB_PATTERN = /^[A-Za-z0-9-]{6,30}$/
+
+function shiprocketConfigured(): boolean {
+  return Boolean(
+    process.env.SHIPROCKET_TOKEN?.trim() ||
+      (process.env.SHIPROCKET_EMAIL?.trim() && process.env.SHIPROCKET_PASSWORD)
+  )
+}
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request)
@@ -25,20 +33,32 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  try {
-    const shipment = await trackShipmentByAwb(awb)
-    if (!shipment) {
-      return NextResponse.json(
-        { error: 'No shipment found for this AWB number.' },
-        { status: 404 }
-      )
+  // Current shipments go through Aaysh Express; Shiprocket is only a fallback for older orders.
+  const providers = [
+    { name: 'Aaysh Express', enabled: isAayshConfigured(), track: trackAayshByAwb },
+    { name: 'Shiprocket', enabled: shiprocketConfigured(), track: trackShipmentByAwb },
+  ].filter((provider) => provider.enabled)
+
+  let failures = 0
+  for (const provider of providers) {
+    try {
+      const shipment = await provider.track(awb)
+      if (shipment) return NextResponse.json({ shipment })
+    } catch (error) {
+      failures += 1
+      console.error(`${provider.name} AWB tracking failed`, error instanceof Error ? error.message : error)
     }
-    return NextResponse.json({ shipment })
-  } catch (error) {
-    console.error('AWB tracking failed', error instanceof Error ? error.message : error)
+  }
+
+  if (providers.length === 0 || failures === providers.length) {
     return NextResponse.json(
       { error: 'Tracking is temporarily unavailable. Please try again shortly.' },
       { status: 503 }
     )
   }
+
+  return NextResponse.json(
+    { error: 'No shipment found for this AWB number.' },
+    { status: 404 }
+  )
 }

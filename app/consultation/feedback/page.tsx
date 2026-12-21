@@ -9,6 +9,7 @@ interface FeedbackView {
   dateLabel: string
   submitted: { rating: number; helpful: string; comments: string } | null
   reviewUrl: string | null
+  nextSession: { number: number; sessionsLeft: number; bookUrl: string } | null
 }
 
 const HELPFUL = ['Very helpful', 'Somewhat helpful', 'Not helpful']
@@ -124,6 +125,22 @@ function FeedbackFlow() {
               className="mt-4 inline-block w-full rounded-lg bg-black py-3.5 text-base font-semibold text-white hover:bg-gray-800"
             >
               Leave a Google review
+            </a>
+          </div>
+        )}
+        {view.nextSession && (
+          <div className="mt-6 rounded-xl border border-gray-200 px-5 py-5">
+            <p className="font-semibold text-black">
+              You have {view.nextSession.sessionsLeft} free consultation{view.nextSession.sessionsLeft > 1 ? 's' : ''} left
+            </p>
+            <p className="mt-1 text-sm text-gray-600">
+              We suggest your next check-in in about 3–4 weeks, so the nutritionist can review your progress.
+            </p>
+            <a
+              href={view.nextSession.bookUrl}
+              className="mt-4 inline-block w-full rounded-lg border border-black py-3.5 text-base font-semibold text-black hover:bg-gray-50"
+            >
+              Book session {view.nextSession.number}
             </a>
           </div>
         )}

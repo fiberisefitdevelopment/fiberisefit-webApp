@@ -62,6 +62,18 @@ export function feedbackDelayMinutes() {
   return Number.isFinite(value) && value >= 0 ? value : 60
 }
 
+/** "Book your next session" message goes this many days after a completed session (0 = at the next run). */
+export function nextSessionDelayDays() {
+  const value = Number(process.env.CONSULT_NEXT_SESSION_DELAY_DAYS)
+  return Number.isFinite(value) && value >= 0 ? value : 25
+}
+
+/** One reminder this many days after the next-session message, if still not booked (0 = no reminder). */
+export function nextSessionReminderDays() {
+  const value = Number(process.env.CONSULT_NEXT_SESSION_REMINDER_DAYS)
+  return Number.isFinite(value) && value >= 0 ? value : 5
+}
+
 /** Optional Google review link, offered after a 4–5 star rating. */
 export function reviewUrl() {
   return process.env.CONSULT_GOOGLE_REVIEW_URL || null
