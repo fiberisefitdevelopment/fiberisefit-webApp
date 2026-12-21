@@ -99,7 +99,6 @@ export default function LyteProductPage({ slug }: LyteProductPageProps) {
   }
 
   const DEFAULT_RATING = 4.8
-  const displayReviewCount: number = 0
   const displayRating = DEFAULT_RATING
 
   // Sticky bar on scroll
@@ -447,9 +446,6 @@ export default function LyteProductPage({ slug }: LyteProductPageProps) {
                       ))}
                     </div>
                     <span className="text-sm font-medium text-gray-800">{displayRating.toFixed(1)}</span>
-                    {displayReviewCount > 0 && (
-                      <span className="text-xs text-gray-500">({displayReviewCount} {displayReviewCount === 1 ? 'review' : 'reviews'})</span>
-                    )}
                   </div>
                 </div>
 

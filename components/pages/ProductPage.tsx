@@ -348,7 +348,6 @@ function ProductPageLegacy({
   const displayRating = reviewRating && reviewRating.totalCount > 0
     ? reviewRating.averageRating
     : DEFAULT_RATING
-  const displayReviewCount = reviewRating?.totalCount ?? 0
 
   useEffect(() => {
     async function fetchProduct() {
@@ -966,9 +965,6 @@ function ProductPageLegacy({
                   >
                     <Star className="w-4 h-4 fill-amber-400 text-amber-400" aria-hidden />
                     <span className="text-sm font-semibold text-black underline decoration-gray-300 underline-offset-2">{displayRating.toFixed(1)}</span>
-                    {displayReviewCount > 0 && (
-                      <span className="text-sm font-semibold text-black underline decoration-gray-300 underline-offset-2">({displayReviewCount})</span>
-                    )}
                   </button>
                 </div>
 

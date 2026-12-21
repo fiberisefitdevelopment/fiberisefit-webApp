@@ -505,11 +505,7 @@ export default function ProductReviewsSection({ productSlug, productTitle }: Pro
               <span className="text-base font-semibold text-black">
                 {totalCount === 0 ? '—' : averageRating.toFixed(1)}
               </span>
-              <span className="text-sm text-gray-500">
-                {totalCount === 0
-                  ? 'No reviews yet'
-                  : `(${totalCount} ${totalCount === 1 ? 'review' : 'reviews'})`}
-              </span>
+              {totalCount === 0 && <span className="text-sm text-gray-500">No reviews yet</span>}
             </div>
           )}
         </div>

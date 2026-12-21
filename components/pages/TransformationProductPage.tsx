@@ -409,7 +409,7 @@ export default function TransformationProductPage({
             </div>
             <span className="text-sm text-[#122232]/60">
               {displayRating.toFixed(1)}
-              {displayReviewCount > 0 ? ` · ${displayReviewCount} reviews` : ' · Read & write reviews'}
+              {displayReviewCount > 0 ? '' : ' · Read & write reviews'}
             </span>
           </a>
 

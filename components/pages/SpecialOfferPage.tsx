@@ -788,14 +788,6 @@ export default function SpecialOfferPage({
                       <span className="text-xs font-bold text-[#171717] sm:text-sm">
                         {(reviewStats.totalCount > 0 ? reviewStats.averageRating : 4.3).toFixed(1)}
                       </span>
-                      <span className="text-xs text-[#6B6B6B] sm:text-sm">
-                        (
-                        {(reviewStats.totalCount > 0
-                          ? reviewStats.totalCount
-                          : 5418
-                        ).toLocaleString('en-IN')}{' '}
-                        reviews)
-                      </span>
                     </button>
                 </div>
                 <div className="mt-2 sm:mt-4">
@@ -933,9 +925,6 @@ export default function SpecialOfferPage({
                   </div>
                   <p className="shrink-0 text-right text-[11px] font-semibold text-[#6A4A16]">
                     {reviewStats.averageRating.toFixed(1)}/5
-                    <span className="block font-normal text-[#8A8A8A]">
-                      ({reviewStats.totalCount} reviews)
-                    </span>
                   </p>
                 </div>
               </div>
