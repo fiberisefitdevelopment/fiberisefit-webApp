@@ -237,7 +237,7 @@ const PACK_STORIES: Record<
     title: '120 days, so the ritual never breaks',
     body: [
       'The Elite Pack is four months of FYBER: 120 sachets in assorted flavours, for customers who already feel the difference and want to keep going without a reorder gap.',
-      'Mix one sachet in water 60 minutes before a meal. Over 120 days, steadier appetite and better eating habits have time to become your normal.',
+      'Mix one sachet in water 20–30 minutes before your biggest meal. Over 120 days, steadier appetite and better eating habits have time to become your normal.',
     ],
     highlights: ['120 sachets · 120 days', 'Best per-sachet value', 'Assorted flavours'],
   },
@@ -343,6 +343,12 @@ function BenefitStrip() {
 }
 
 const galleryCache: Record<string, string[]> = {}
+
+/** "7, 30 & 120" from the packs on the page. */
+function supplyDaysLabel(packs: PackageOption[]): string {
+  const days = packs.map((p) => p.duration.replace(/\s*Days?$/i, ''))
+  return days.length > 1 ? `${days.slice(0, -1).join(', ')} & ${days[days.length - 1]}` : days[0] || ''
+}
 
 function shopifyGalleryFor(handle: string, urls: string[]): string[] {
   return withStarterPackHero(handle, urls.filter(Boolean), { includeHero: false })
@@ -783,7 +789,7 @@ export default function SpecialOfferPage({
         <span className="inline-block w-2 h-2 rounded-full bg-emerald-300 mr-2 animate-pulse" />
         {lockedPackageId === 'transformation'
           ? 'Exclusive Offer • 30 Days Transformation Pack • Assorted Flavours'
-          : 'Exclusive Offer • 7, 30 & 90 Days Supply • Assorted Flavours'}
+          : `Exclusive Offer • ${supplyDaysLabel(offerPackages)} Days Supply • Assorted Flavours`}
       </div>
 
       <div ref={heroRef} className="bg-white md:mt-6">

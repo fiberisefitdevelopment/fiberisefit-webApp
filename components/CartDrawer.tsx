@@ -23,7 +23,7 @@ import { useWishlistStore } from '@/store/wishlistStore'
 import { useCampaignStore } from '@/store/campaignStore'
 import { getPdCheckoutDiscountCode } from '@/lib/hidden-products'
 import { STARTER_COMBO_CODE, fitComboCodeFor } from '@/lib/starter-combo'
-import { trackInitiateCheckout } from '@/lib/meta-pixel'
+import { trackInitiateCheckout, trackRemoveFromCart, trackViewCart } from '@/lib/meta-pixel'
 import { openAiCheckoutFields } from '@/lib/openai-pixel'
 import { launchGokwikCheckout, type GokwikCheckoutPayload } from '@/lib/gokwik'
 import { isJuneTransformCampaignPath, shouldAutoApplyCampaign } from '@/lib/campaign-scope'
@@ -157,6 +157,21 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
 
   useEffect(() => {
     if (isOpen) useWishlistStore.getState().closeWishlist()
+  }, [isOpen])
+
+  // GA4 view_cart: once each time the drawer opens with items in it.
+  useEffect(() => {
+    if (!isOpen || !items.length) return
+    trackViewCart(
+      items.map((item) => ({
+        contentName: item.title,
+        contentIds: [item.variantId, item.id],
+        value: item.price * item.quantity,
+        quantity: item.quantity,
+      })),
+      getTotal()
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen])
 
   const handleApplyPromo = () => {
@@ -338,7 +353,15 @@ export default function CartDrawer({ isolatedPurchase = false }: CartDrawerProps
                                 </h3>
                                 <button
                                   type="button"
-                                  onClick={() => removeItem(item.id)}
+                                  onClick={() => {
+                                    trackRemoveFromCart({
+                                      contentName: item.title,
+                                      contentIds: [item.variantId, item.id],
+                                      value: item.price * item.quantity,
+                                      quantity: item.quantity,
+                                    })
+                                    removeItem(item.id)
+                                  }}
                                   className="shrink-0 p-0.5 text-gray-400 transition-colors hover:text-black"
                                   aria-label={`Remove ${item.title}`}
                                 >

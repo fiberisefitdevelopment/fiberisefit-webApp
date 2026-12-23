@@ -96,12 +96,15 @@ export default function RootLayout({
                 if (window.__trackingBundlesLoaded) return;
                 window.__trackingBundlesLoaded = true;
 
-                // Load GTM
+                // Load GTM containers: GTM-W8MBF3JG (GA4 G-5MXT2WHDE9 + Clarity),
+                // GTM-WKKD98CT (Google Ads AW-18590991405). Both share one dataLayer.
+                ['GTM-W8MBF3JG', 'GTM-WKKD98CT'].forEach(function(id){
                 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
                 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
                 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-                })(window,document,'script','dataLayer','GTM-W8MBF3JG');
+                })(window,document,'script','dataLayer',id);
+                });
 
                 // Load gtag script
                 var g = document.createElement('script');
@@ -129,6 +132,14 @@ export default function RootLayout({
         <noscript>
           <iframe
             src="https://www.googletagmanager.com/ns.html?id=GTM-W8MBF3JG"
+            height="0"
+            width="0"
+            style={{ display: 'none', visibility: 'hidden' }}
+          />
+        </noscript>
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-WKKD98CT"
             height="0"
             width="0"
             style={{ display: 'none', visibility: 'hidden' }}

@@ -6,9 +6,9 @@ import type { Metadata } from 'next'
 export const revalidate = 300
 
 export const metadata: Metadata = {
-  title: 'Special Offer — 7, 30 & 90 Days Packs | Fiberise Fit',
+  title: 'Special Offer — 7, 30 & 120 Days Packs | Fiberise Fit',
   description:
-    'Exclusive special offer on FYBER Starter Pack, Transformation Pack, and Ultimate Pack with LYTE Fitband in Assorted Flavours.',
+    'Exclusive special offer on FYBER Starter Pack, Transformation Pack and Elite Pack in Assorted Flavours.',
   robots: {
     index: true,
     follow: true,
@@ -18,9 +18,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Special Offer — 7, 30 & 90 Days Packs | Fiberise Fit',
+    title: 'Special Offer — 7, 30 & 120 Days Packs | Fiberise Fit',
     description:
-      'Exclusive special offer on FYBER Starter Pack, Transformation Pack, and Ultimate Pack with LYTE Fitband in Assorted Flavours.',
+      'Exclusive special offer on FYBER Starter Pack, Transformation Pack and Elite Pack in Assorted Flavours.',
     url: 'https://fiberisefit.com/special-offer',
     type: 'website',
   },
@@ -44,6 +44,8 @@ export default async function Page() {
       <SpecialOfferPage
         initialImages={media.images}
         initialDescriptions={media.descriptions}
+        packageIds={['starter', 'transformation', 'elite']}
+        prediscounted
       />
     </>
   )

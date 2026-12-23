@@ -1,4 +1,5 @@
 import { trackOpenAiCheckout, trackOpenAiContents } from '@/lib/openai-pixel'
+import { trackGa4Event, type Ga4Item } from '@/lib/ga4'
 
 declare global {
   interface Window {
@@ -56,17 +57,49 @@ function trackOpenAiFromProduct(
   })
 }
 
+// One GA4 item from our pixel product. `value` is the line total.
+function ga4Item(item: PixelProduct): Ga4Item | null {
+  const ids = uniqueNumericIds(item.contentIds)
+  if (!ids.length) return null
+  const quantity = item.quantity && item.quantity > 0 ? item.quantity : 1
+  const variant = ids.length > 1 ? ids[ids.length - 1] : undefined
+  return {
+    item_id: ids[0],
+    item_name: item.contentName,
+    price: Math.round(((Number(item.value) || 0) / quantity) * 100) / 100,
+    quantity,
+    ...(variant ? { item_variant: variant } : {}),
+  }
+}
+
+let lastGa4View = { key: '', at: 0 }
+
+function trackGa4FromProducts(name: string, items: PixelProduct[], value?: number) {
+  const list = items.map(ga4Item).filter((i): i is Ga4Item => i !== null)
+  if (name === 'view_item' && list.length) {
+    // The same product view can re-render twice in a row; count it once.
+    const key = list.map((i) => `${i.item_id}:${i.item_variant || ''}:${i.price}`).join('|')
+    const now = Date.now()
+    if (key === lastGa4View.key && now - lastGa4View.at < 3000) return
+    lastGa4View = { key, at: now }
+  }
+  const total = value ?? items.reduce((sum, i) => sum + (Number(i.value) || 0), 0)
+  trackGa4Event(name, list, total)
+}
+
 export function trackViewContent(item: PixelProduct) {
   const payload = productPayload(item)
   if (!payload.content_ids.length) return
   trackMetaEvent('ViewContent', payload)
   trackOpenAiFromProduct('contents_viewed', item)
+  trackGa4FromProducts('view_item', [item])
 }
 
 export function trackAddToWishlist(item: PixelProduct) {
   const payload = productPayload(item)
   if (!payload.content_ids.length) return
   trackMetaEvent('AddToWishlist', payload)
+  trackGa4FromProducts('add_to_wishlist', [item])
 }
 
 export function trackAddToCart(item: PixelProduct) {
@@ -74,6 +107,15 @@ export function trackAddToCart(item: PixelProduct) {
   if (!payload.content_ids.length) return
   trackMetaEvent('AddToCart', payload)
   trackOpenAiFromProduct('items_added', item)
+  trackGa4FromProducts('add_to_cart', [item])
+}
+
+export function trackRemoveFromCart(item: PixelProduct) {
+  trackGa4FromProducts('remove_from_cart', [item])
+}
+
+export function trackViewCart(items: PixelProduct[], value: number) {
+  trackGa4FromProducts('view_cart', items, value)
 }
 
 type GokwikOrderProduct = {
