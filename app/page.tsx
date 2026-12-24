@@ -38,16 +38,16 @@ export default async function Home() {
       <link
         rel="preload"
         as="image"
-        href="https://cdn.shopify.com/s/files/1/0959/3680/7187/files/iPhone_18_Pro_Max_-_3.png?v=1796995412"
-        type="image/png"
+        href="/banners/christmas-sleigh-mobile.webp"
+        type="image/webp"
         media="(max-width: 767px)"
         fetchPriority="high"
       />
       <link
         rel="preload"
         as="image"
-        href="https://cdn.shopify.com/s/files/1/0959/3680/7187/files/Frame_8_1.png?v=1796995412"
-        type="image/png"
+        href="/banners/christmas-sleigh-desktop.webp"
+        type="image/webp"
         media="(min-width: 768px)"
         fetchPriority="high"
       />

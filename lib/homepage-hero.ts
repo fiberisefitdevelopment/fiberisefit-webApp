@@ -1,7 +1,37 @@
 const DESKTOP_PACK_CTA =
   'md:bottom-[20%] md:left-[32%] md:right-auto md:translate-x-0' as const
 
+/** Festive banners: the artwork has no empty space for the fixed header
+ *  (84px on desktop), so it is drawn below it; the whole banner is the link. */
+const FESTIVE_IMAGE = 'md:pt-[84px] md:object-cover md:object-center' as const
+
 export const HERO_SLIDES = [
+  {
+    key: 'christmas-sleigh',
+    productSearch: 'transformation pack',
+    slug: 'special-offer',
+    desktopImage: '/banners/christmas-sleigh-desktop.webp',
+    mobileImage: '/banners/christmas-sleigh-mobile.webp',
+    alt: 'Best Christmas gift for weight management. 40% off on all packs',
+    btnClass: 'bg-[#8B0D0D] text-white hover:bg-[#6f0a0a] focus:ring-[#8B0D0D]',
+    btnText: 'Shop now',
+    hideCta: true,
+    ctaHref: '/special-offer',
+    desktopImageClass: FESTIVE_IMAGE,
+  },
+  {
+    key: 'christmas-gifts',
+    productSearch: 'transformation pack',
+    slug: 'special-offer',
+    desktopImage: '/banners/christmas-gifts-desktop.webp',
+    mobileImage: '/banners/christmas-gifts-mobile.webp',
+    alt: 'Best Christmas gift for weight management. 40% off on all packs',
+    btnClass: 'bg-[#8B0D0D] text-white hover:bg-[#6f0a0a] focus:ring-[#8B0D0D]',
+    btnText: 'Shop now',
+    hideCta: true,
+    ctaHref: '/special-offer',
+    desktopImageClass: FESTIVE_IMAGE,
+  },
   {
     key: 'lean-era',
     productSearch: 'transformation pack',

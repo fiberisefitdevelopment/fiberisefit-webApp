@@ -167,6 +167,7 @@ export const ELITE_OFFER_PACKAGE: PackageOption = {
   variantId: '54391987306771',
   shopifyId: 'gid://shopify/ProductVariant/54391987306771',
   flavours: [
+    { name: 'Assorted', variantId: '69045879570707', mark: '✨' },
     { name: 'Watermelon', variantId: '54391987372307', mark: '🍉' },
     { name: 'Lime & Lemon', variantId: '54391987339539', mark: '🍋' },
     { name: 'Unflavoured', variantId: '54391987306771', mark: '💧' },

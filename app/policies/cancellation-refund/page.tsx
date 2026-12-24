@@ -6,6 +6,176 @@ export const metadata: Metadata = {
     'Learn about Fiberise Fit cancellation, return and refund policies including eligibility, timelines and process for hassle-free refunds.',
 }
 
+const GUARANTEE_TERMS: { title: string; intro?: string; points?: string[]; after?: string[] }[] = [
+  {
+    title: '1. Applicability',
+    points: [
+      'The guarantee applies to all FYBER packs, irrespective of pack size, purchase value, flavour or duration.',
+      'Both prepaid and Cash on Delivery (COD) orders are eligible.',
+      'Products purchased under promotional offers or discounts are also eligible.',
+      'The guarantee applies to purchases made directly through our official website, www.fiberisefit.com.',
+    ],
+  },
+  {
+    title: '2. Guarantee Period',
+    points: [
+      'Customers must communicate their refund request within 7 calendar days from the date of delivery.',
+      'The seven-day guarantee period remains the same irrespective of the pack purchased.',
+      'The guarantee period begins upon successful delivery of the product, regardless of when the customer starts consuming it.',
+      'Requests received after the seven-day period will not qualify under this money-back guarantee.',
+    ],
+    after: [
+      'For example, if your order is delivered on 1 January, you may submit your refund request until 11:59 PM IST on 8 January.',
+    ],
+  },
+  {
+    title: '3. No Questions Asked',
+    intro:
+      'If you have tried FYBER and do not feel a difference, you are eligible to request a refund within the guarantee period. You will not be required to provide:',
+    points: [
+      'Before-and-after photographs.',
+      'Weight measurements or medical reports.',
+      'Proof of effectiveness or ineffectiveness.',
+      'Any detailed explanation or justification for your dissatisfaction.',
+    ],
+    after: ['Simply informing us that you did not feel a difference is sufficient.'],
+  },
+  {
+    title: '4. How to Claim Your Refund',
+    intro:
+      'To initiate a refund, contact our customer support team at support@fiberisefit.com within the guarantee period. Please provide the following details:',
+    points: [
+      'Full name',
+      'Order ID',
+      'Registered mobile number',
+      'A simple statement confirming that you did not feel a difference',
+    ],
+    after: [
+      'The date and time of your initial refund request will determine your eligibility, irrespective of when our customer support team responds.',
+    ],
+  },
+  {
+    title: '5. Return of Remaining Product',
+    points: [
+      'Customers must retain and return any unused sachets and remaining product, if applicable.',
+      'Opened packaging and partially consumed packs are eligible for the guarantee.',
+      'Fiberise will arrange a reverse pickup at no additional cost to the customer wherever serviceable.',
+      'Where reverse pickup is unavailable, our support team will provide alternative return instructions at no additional cost.',
+      'Customers are not required to return empty sachets.',
+    ],
+  },
+  {
+    title: '6. Refund Amount and Processing',
+    points: [
+      'Eligible customers will receive 100% of the actual product amount paid, after applicable discounts.',
+      'No processing fee, cancellation charge or restocking fee will be deducted.',
+      'Refunds will be initiated within 7 working days of receiving the returned product or confirming that no return is required.',
+      'Prepaid orders will be refunded through the original payment method.',
+      'COD orders will be refunded through bank transfer or UPI.',
+      "The time taken for the amount to reflect in the customer's account may vary depending on the banking institution.",
+    ],
+  },
+  {
+    title: '7. Fair Usage Policy',
+    intro: 'To ensure that our guarantee remains fair and accessible to genuine customers:',
+    points: [
+      'The money-back guarantee may be availed once per customer, irrespective of the pack purchased.',
+      'The guarantee is intended for personal consumption and does not apply to commercial, wholesale or resale purchases.',
+      'Duplicate, fraudulent or deliberately manipulated claims may be rejected following verification.',
+      'Multiple accounts created to repeatedly avail the guarantee will be considered misuse.',
+    ],
+  },
+  {
+    title: '8. Product Experience',
+    after: [
+      'Individual experiences may vary depending on dietary habits, lifestyle, consistency and other personal factors.',
+      'The money-back guarantee is a customer satisfaction commitment. It does not constitute a guarantee of specific weight loss, medical outcomes or measurable physical results within seven days.',
+    ],
+  },
+  {
+    title: '9. Consumer Rights',
+    after: [
+      'This guarantee is offered in addition to the rights available to customers under applicable consumer protection laws. It does not restrict statutory rights relating to defective, damaged, incorrect or misrepresented products.',
+    ],
+  },
+]
+
+function MoneyBackGuarantee() {
+  return (
+    <section
+      id="money-back-guarantee"
+      className="scroll-mt-32 bg-white rounded-2xl p-7 mb-6 border-2 shadow-lg shadow-black/5 space-y-6"
+      style={{ borderColor: '#187254' }}
+    >
+      <div className="space-y-3">
+        <span
+          className="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wide"
+          style={{ backgroundColor: '#E8F5E9', color: '#187254' }}
+        >
+          100% MONEY-BACK GUARANTEE
+        </span>
+        <h2 className="text-2xl md:text-3xl font-bold text-gray-900">
+          FYBER 7-Day No-Questions-Asked Money-Back Guarantee
+        </h2>
+        <p className="text-lg font-semibold" style={{ color: '#187254' }}>
+          Feel the difference or get your money back.
+        </p>
+        <p className="text-gray-800 leading-relaxed">
+          At FYBER, we believe in the quality and effectiveness of our products. We want you to experience FYBER with
+          complete confidence and peace of mind.
+        </p>
+        <p className="text-gray-800 leading-relaxed">
+          That&apos;s why we offer a 100% Money-Back Guarantee across all FYBER packs, irrespective of their size,
+          quantity or duration.
+        </p>
+        <p className="text-gray-800 leading-relaxed">
+          If you do not feel a difference, simply let us know within seven days of delivery, and we will refund your
+          purchase amount.
+        </p>
+        <p className="text-gray-900 font-semibold">No questions asked. No explanations required.</p>
+      </div>
+
+      <h3 className="text-lg font-semibold text-gray-900 pt-2 border-t border-gray-200">Terms and Conditions</h3>
+
+      {GUARANTEE_TERMS.map((term) => (
+        <div key={term.title} className="space-y-3">
+          <h4 className="text-base font-semibold text-gray-900">{term.title}</h4>
+          {term.intro && <p className="text-gray-800">{term.intro}</p>}
+          {term.points && (
+            <ul className="list-disc list-inside text-gray-800 space-y-1 ml-4">
+              {term.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          )}
+          {term.after?.map((line) => (
+            <p key={line} className="text-gray-800">
+              {line}
+            </p>
+          ))}
+        </div>
+      ))}
+
+      <div className="space-y-1">
+        <h4 className="text-base font-semibold text-gray-900">10. Contact Us</h4>
+        <p className="text-gray-800">Fiberise Fit Private Limited</p>
+        <p className="text-gray-800">
+          Email:{' '}
+          <a href="mailto:support@fiberisefit.com" className="underline" style={{ color: '#187254' }}>
+            support@fiberisefit.com
+          </a>
+        </p>
+        <p className="text-gray-800">
+          Website:{' '}
+          <a href="https://www.fiberisefit.com" className="underline" style={{ color: '#187254' }}>
+            www.fiberisefit.com
+          </a>
+        </p>
+      </div>
+    </section>
+  )
+}
+
 export default function CancellationRefundPage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#eef1f4] to-slate-50 pt-28">
@@ -15,8 +185,11 @@ export default function CancellationRefundPage() {
           <h1 className="text-3xl md:text-4xl font-bold mb-2">
             Refund, Return, Replacement &amp; Cancellation Policy
           </h1>
-          <p className="text-gray-300">Last updated on Mar 10th 2026</p>
+          <p className="text-gray-300">Last updated on Dec 24th 2026</p>
         </div>
+
+        {/* Money-back guarantee (separate section) */}
+        <MoneyBackGuarantee />
 
         {/* Policy Body */}
         <div className="bg-white rounded-2xl p-7 mb-6 border border-gray-200 shadow-lg shadow-black/5 space-y-6">
